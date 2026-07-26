@@ -3709,7 +3709,7 @@ const STORAGE_KEY = "hyalo-v1";
 // a one-time notice. v2 = evidence-based protein ladder (build/recomp lowered).
 const CALC_VERSION = 3;
 // Bumped when default-library content changes, to top-up existing users once.
-const LIBRARY_SEED_VERSION = 6;
+const LIBRARY_SEED_VERSION = 7;
 const MS_PER_DAY = 86400000;
 
 const DEFAULT_LIBRARY = [
@@ -3738,6 +3738,7 @@ const DEFAULT_LIBRARY = [
   { id: "scallop-sea", name: "Sea scallop", serving: "1 large scallop", g: 5 },
   { id: "scallop-bay", name: "Bay scallop", serving: "1 small scallop", g: 1 },
   { id: "mussel-1", name: "Mussel", serving: "1 mussel", g: 1 },
+  { id: "oyster-1", name: "Raw oyster", serving: "1 medium oyster", g: 1 },
   { id: "snow-crab-1", name: "Snow crab", serving: "1 crab (no body)", g: 30 },
   { id: "king-crab-1", name: "King crab", serving: "1 crab (no body)", g: 180 },
   { id: "turkey-4oz", name: "Turkey", serving: "4 oz cooked", g: 24 },
@@ -4352,6 +4353,8 @@ function normalizeState(data) {
       { id: "scallop-sea", name: "Sea scallop", serving: "1 large scallop", g: 5 },
       { id: "scallop-bay", name: "Bay scallop", serving: "1 small scallop", g: 1 },
       { id: "mussel-1", name: "Mussel", serving: "1 mussel", g: 1 },
+      // v7: oyster
+      { id: "oyster-1", name: "Raw oyster", serving: "1 medium oyster", g: 1 },
       { id: "snow-crab-1", name: "Snow crab", serving: "1 crab (no body)", g: 30 },
       { id: "king-crab-1", name: "King crab", serving: "1 crab (no body)", g: 180 },
     ];
