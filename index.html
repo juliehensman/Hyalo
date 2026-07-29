@@ -45,6 +45,8 @@
     --protein-track: #ecd5c9;
     --sage: #6a8a64;
     --sage-soft: #8a9a80;
+    --workout: #8f6b3d;
+    --workout-soft: #b08f5f;
     --shadow-sm: 0 1px 2px rgba(60, 45, 30, 0.04);
     --shadow: 0 1px 2px rgba(60, 45, 30, 0.05), 0 4px 16px rgba(60, 45, 30, 0.06);
     --shadow-lg: 0 12px 40px rgba(60, 45, 30, 0.15);
@@ -75,6 +77,8 @@
       --protein-track: #4d2e25;
       --sage: #93b889;
       --sage-soft: #7f9476;
+      --workout: #d4a86a;
+      --workout-soft: #b08a52;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
       --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.45);
       --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
@@ -683,7 +687,7 @@
   }
   .ex-title.water { color: var(--water); }
   .ex-title.protein { color: var(--protein); }
-  .ex-title.workout { color: var(--sage); }
+  .ex-title.workout { color: var(--workout); }
   .ex-line {
     display: flex;
     justify-content: space-between;
@@ -1065,7 +1069,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--sage);
+    background: var(--workout);
     color: white;
     display: flex;
     align-items: center;
@@ -1152,6 +1156,16 @@
   .day-add-btn:active { background: var(--card-hover); }
   .day-add-btn.water { color: var(--water); }
   .day-add-btn.protein { color: var(--protein); }
+  .day-add-btn.workout { color: var(--workout); }
+  .day-wo-label {
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 700;
+    margin: 16px 0 8px;
+    text-align: center;
+  }
   .log-row {
     display: flex;
     align-items: center;
@@ -1514,6 +1528,14 @@
   }
   .history-chart-title.water .swatch { background: var(--water); }
   .history-chart-title.protein .swatch { background: var(--protein); }
+  .history-chart-title.workout { color: var(--workout); }
+  .history-chart-title.workout .swatch { background: var(--workout); }
+  .chart-foot {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
   .chart-bars {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -1550,6 +1572,7 @@
   }
   .chart-bar.water { background: var(--water); }
   .chart-bar.protein { background: var(--protein); }
+  .chart-bar.workout { background: var(--workout); }
   .chart-bar.under {
     opacity: 0.45;
   }
@@ -1695,6 +1718,8 @@
     margin: 4px 24px 0;
     text-align: center;
   }
+  /* Inside the day editor the modal already supplies padding, so drop the inset. */
+  .booster-strip.in-day { margin: 16px 0 0; }
   .booster-strip-label {
     font-size: 10.5px;
     letter-spacing: 0.14em;
@@ -5110,10 +5135,10 @@ function boosterEnabledList() {
 function boosterTakenOn(key, id) {
   return !!state.log[key]?.boosters?.[id];
 }
-// Toggle today's "taken it" mark for a booster. Kept off the water/protein
-// totals entirely — this only ever touches day.boosters.
-function toggleBoosterToday(id) {
-  const day = ensureDay(todayKey());
+// Toggle a booster's "taken it" mark on any day — today or backdated. Kept off
+// the water/protein totals entirely — this only ever touches day.boosters.
+function toggleBoosterOn(key, id) {
+  const day = ensureDay(key);
   day.boosters = day.boosters || {};
   if (day.boosters[id]) delete day.boosters[id];   // untake → keep the object tidy
   else day.boosters[id] = true;
@@ -5694,23 +5719,39 @@ function renderRings(totals, goals) {
 // Slim daily-booster strip under the rings. Only appears when at least one
 // booster is enabled in Settings. Each pill is a tap-to-toggle "took it today"
 // mark — hairline when untaken, soft sage fill + check when taken.
-function renderBoosterStrip() {
+// The booster pill strip for a given day. Defaults to today (the Today tab), but
+// the day editor passes a past key so boosters can be marked after the fact.
+// Each pill carries its own day, so one shared handler serves both places.
+function renderBoosterStrip(key = todayKey(), extraClass = "") {
   const enabled = boosterEnabledList();
   if (!enabled.length) return "";
-  const key = todayKey();
   const pills = enabled.map(b => {
     const on = boosterTakenOn(key, b.id);
     return `
-      <button class="booster-pill${on ? " on" : ""}" data-booster="${b.id}" aria-pressed="${on}">
+      <button class="booster-pill${on ? " on" : ""}" data-booster="${b.id}" data-booster-day="${key}" aria-pressed="${on}">
         <span class="booster-pill-check" aria-hidden="true">✓</span>
         <span class="booster-pill-name">${b.label}</span>
       </button>`;
   }).join("");
   return `
-    <div class="booster-strip">
+    <div class="booster-strip${extraClass ? " " + extraClass : ""}">
       <div class="booster-strip-label">Daily boosters</div>
       <div class="booster-pills">${pills}</div>
     </div>`;
+}
+
+// Wire booster pills within a container. Toggles in place (no re-render) so the
+// pill animates; onAfter lets the caller refresh anything behind it.
+function wireBoosterPills(root = document, onAfter = null) {
+  $$("[data-booster]", root).forEach(pill => pill.addEventListener("click", () => {
+    const key = pill.dataset.boosterDay;
+    const id = pill.dataset.booster;
+    toggleBoosterOn(key, id);
+    const on = boosterTakenOn(key, id);
+    pill.classList.toggle("on", on);
+    pill.setAttribute("aria-pressed", String(on));
+    if (onAfter) onAfter();
+  }));
 }
 
 function ringCard(kind, current, goal, bump, base, label, unit) {
@@ -5903,12 +5944,7 @@ function wireTodayHandlers() {
   }));
   // Booster pills: toggle today's "took it" mark and flip the pill in place
   // (no full re-render, so the fill/check transition stays smooth).
-  $$("[data-booster]").forEach(pill => pill.addEventListener("click", () => {
-    toggleBoosterToday(pill.dataset.booster);
-    const on = boosterTakenOn(todayKey(), pill.dataset.booster);
-    pill.classList.toggle("on", on);
-    pill.setAttribute("aria-pressed", String(on));
-  }));
+  wireBoosterPills($("#main-content") || document);
 }
 
 function logWater(oz, ts, opts = {}) {
@@ -6350,12 +6386,20 @@ function openWorkoutModal() {
   renderWorkoutListInModal();
 }
 
-function renderWorkoutListInModal() {
-  const day = ensureDay(todayKey());
+// The workout list for a given day. Defaults to today (Today's workout card),
+// but the day editor passes a past key so backdated sessions are reachable.
+// returnTo, when given, is where Done/Back leads instead of just closing.
+function renderWorkoutListInModal(dayKey = todayKey(), returnTo = null) {
+  const day = ensureDay(dayKey);
   const ws = day.workouts;
   const bump = workoutsBump(ws);
+  const isToday = dayKey === todayKey();
+  const title = isToday
+    ? "Today's workouts"
+    : new Date(dayKey + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
   openModal(`
-    <div class="modal-title">Today's workouts</div>
+    ${returnTo ? `<button class="modal-back" type="button" id="wo-back-top">‹ Back</button>` : ""}
+    <div class="modal-title">${escapeHtml(title)}</div>
     <div class="modal-sub">${ws.length === 0
       ? "Log strength and cardio as separate sessions."
       : `${ws.length} session${ws.length === 1 ? "" : "s"} · +${bump.water}oz water, +${bump.protein}g protein`
@@ -6380,15 +6424,17 @@ function renderWorkoutListInModal() {
       <button class="btn btn-primary" id="m-done" style="flex:1">Done</button>
     </div>
   `);
-  $("#add-workout").addEventListener("click", () => renderWorkoutEntryInModal(null));
-  $("#m-done").addEventListener("click", () => { closeModal(); render(); });
+  const done = () => { render(); if (returnTo) returnTo(); else closeModal(); };
+  $("#add-workout").addEventListener("click", () => renderWorkoutEntryInModal(null, dayKey, returnTo));
+  $("#m-done").addEventListener("click", done);
+  $("#wo-back-top")?.addEventListener("click", done);
   $$("[data-edit-idx]").forEach(b => b.addEventListener("click", () => {
-    renderWorkoutEntryInModal(+b.dataset.editIdx);
+    renderWorkoutEntryInModal(+b.dataset.editIdx, dayKey, returnTo);
   }));
 }
 
-function renderWorkoutEntryInModal(editIdx) {
-  const day = ensureDay(todayKey());
+function renderWorkoutEntryInModal(editIdx, dayKey = todayKey(), returnTo = null) {
+  const day = ensureDay(dayKey);
   const existing = editIdx !== null && editIdx !== undefined ? day.workouts[editIdx] : null;
   const draft = existing
     ? { ...existing }
@@ -6397,8 +6443,10 @@ function renderWorkoutEntryInModal(editIdx) {
   if (draft.type === "both") draft.type = "strength";
   const hours = Math.floor(draft.duration / 60);
   const mins = draft.duration % 60;
+  // Back out to the list for whichever day we're editing.
+  const toList = () => renderWorkoutListInModal(dayKey, returnTo);
 
-  $("#m-modal").innerHTML = `
+  openModal(`
     <div class="modal-title">${existing ? "Edit workout" : "Add workout"}</div>
 
     <div class="field">
@@ -6447,7 +6495,7 @@ function renderWorkoutEntryInModal(editIdx) {
 
     <div class="field">
       <span class="field-label">Day</span>
-      <input type="date" class="time-input" id="wo-date" value="${todayKey()}" max="${todayKey()}" />
+      <input type="date" class="time-input" id="wo-date" value="${dayKey}" max="${todayKey()}" />
     </div>
 
     <div class="modal-actions">
@@ -6457,7 +6505,7 @@ function renderWorkoutEntryInModal(editIdx) {
       }
       <button class="btn btn-primary" id="entry-save">Save</button>
     </div>
-  `;
+  `);
 
   setupChipGroup("#wo-type", v => { draft.type = v; }, draft.type);
   setupCardGroup("#wo-int", v => { draft.intensity = v; }, draft.intensity);
@@ -6483,10 +6531,11 @@ function renderWorkoutEntryInModal(editIdx) {
     $("#entry-delete").addEventListener("click", () => {
       day.workouts.splice(editIdx, 1);
       save();
-      renderWorkoutListInModal();
+      render();
+      toList();
     });
   } else {
-    $("#entry-back").addEventListener("click", () => renderWorkoutListInModal());
+    $("#entry-back").addEventListener("click", () => toList());
   }
 
   $("#entry-save").addEventListener("click", () => {
@@ -6496,28 +6545,30 @@ function renderWorkoutEntryInModal(editIdx) {
       return;
     }
     draft.duration = totalMin;
-    const selectedDay = $("#wo-date").value || todayKey();
-    const isToday = selectedDay === todayKey();
+    const selectedDay = $("#wo-date").value || dayKey;
+    const sameDay = selectedDay === dayKey;
 
     if (existing) {
-      if (isToday) {
-        day.workouts[editIdx] = draft;            // stays today — update in place
+      if (sameDay) {
+        day.workouts[editIdx] = draft;            // stays put — update in place
       } else {
-        day.workouts.splice(editIdx, 1);          // moved to a past day
+        day.workouts.splice(editIdx, 1);          // moved to another day
         ensureDay(selectedDay).workouts.push(draft);
       }
     } else {
       ensureDay(selectedDay).workouts.push(draft); // new — straight to chosen day
     }
     save();
+    render();
 
-    if (isToday) {
-      renderWorkoutListInModal();
+    if (sameDay) {
+      toList();
     } else {
-      // Landed on a different day — it won't show in today's list, so confirm where it went
-      const label = new Date(selectedDay + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
-      closeModal();
-      render();
+      // Landed on a different day, so it won't show in this list — say where it went.
+      const label = selectedDay === todayKey()
+        ? "today"
+        : new Date(selectedDay + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+      if (returnTo) returnTo(); else closeModal();
       showToast(`Workout logged for ${label}`);
     }
   });
@@ -6659,6 +6710,39 @@ function openEntryActions(id, kind, opts = {}) {
 }
 
 /* ============ Render: History ============ */
+// Workout minutes across the same 7 columns as the water/protein charts. There's
+// no daily workout goal, so there's no goal line — bar height is minutes against
+// the week's busiest day (floored at an hour so a single short session doesn't
+// fill the card). Hidden entirely in a week with no training.
+function renderWorkoutHistory(days) {
+  const perDay = days.map(d => {
+    const ws = state.log[d.key]?.workouts || [];
+    return { mins: ws.reduce((s, w) => s + (w.duration || 0), 0), count: ws.length };
+  });
+  const totalMins = perDay.reduce((s, x) => s + x.mins, 0);
+  if (!totalMins) return "";
+  const sessions = perDay.reduce((s, x) => s + x.count, 0);
+  const maxMin = Math.max(...perDay.map(x => x.mins), 60);
+  return `
+    <div class="history-chart-card">
+      <div class="history-chart-title workout"><span class="swatch"></span>Workouts — last 7 days</div>
+      <div class="chart-bars">
+        ${days.map((d, i) => {
+          const pct = (perDay[i].mins / maxMin) * 100;
+          const isToday = d.key === todayKey();
+          return `
+            <div class="chart-bar-col" data-day-key="${d.key}">
+              <div class="chart-bar-stack">
+                <div class="chart-bar workout" style="height: ${pct}%"></div>
+              </div>
+              <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
+            </div>`;
+        }).join("")}
+      </div>
+      <div class="chart-foot">${sessions} session${sessions === 1 ? "" : "s"} · ${fmtDuration(totalMins)} total</div>
+    </div>`;
+}
+
 // Per-booster 7-day signal for History: one track per enabled booster, a sage
 // dot filled on days it was taken, hollow otherwise — distinguishable at a
 // glance by its own row, aligned to the same day columns as the charts.
@@ -6868,6 +6952,7 @@ function renderHistWeek() {
         </div>
       </div>
     `}
+    ${renderWorkoutHistory(days)}
     ${renderBoosterHistory(days)}
   `;
   return html;
@@ -7938,6 +8023,23 @@ function renderDayModalContent() {
        </div>`
     : "";
 
+  const workouts = day.workouts || [];
+  const workoutsHtml = workouts.length === 0 ? "" : `
+    <div class="day-wo-label">Workouts</div>
+    <div class="workout-list">
+      ${workouts.map((w, i) => {
+        const wb = workoutBump(w);
+        return `
+        <button class="workout-list-item" data-wo-idx="${i}">
+          <div class="workout-list-info">
+            <div class="workout-list-title">${capitalize(w.type)} · ${fmtDuration(w.duration)}</div>
+            <div class="workout-list-sub">${capitalize(w.intensity)} · +${wb.water}oz, +${wb.protein}g</div>
+          </div>
+          <div class="settings-row-chev">›</div>
+        </button>`;
+      }).join("")}
+    </div>`;
+
   $("#day-modal-inner").innerHTML = `
     <div class="day-nav">
       <button class="day-nav-btn" id="day-prev" ${canPrev ? "" : "disabled"} aria-label="Previous day">‹</button>
@@ -7957,10 +8059,13 @@ function renderDayModalContent() {
       </div>
     </div>
     ${bumpNote}
+    ${workoutsHtml}
+    ${renderBoosterStrip(dayKey, "in-day")}
     <div class="log-list" style="margin-top:14px">${entriesHtml}</div>
     <div class="day-add-row">
       <button class="day-add-btn water" id="day-add-water">+ Water</button>
       <button class="day-add-btn protein" id="day-add-protein">+ Protein</button>
+      <button class="day-add-btn workout" id="day-add-workout">+ Workout</button>
     </div>
   `;
 
@@ -7974,6 +8079,16 @@ function renderDayModalContent() {
     openEntryEditor({ kind: "water", dayKey: _dayModalKey, returnTo: reopen }));
   $("#day-add-protein")?.addEventListener("click", () =>
     openAddProteinChooser({ dayKey: _dayModalKey, returnTo: reopen }));
+  // Workouts for this day: tap one to edit or delete it, or add a new session.
+  // Both routes land on this day and come back here.
+  $$("#day-modal-inner [data-wo-idx]").forEach(el => el.addEventListener("click", () =>
+    renderWorkoutEntryInModal(+el.dataset.woIdx, _dayModalKey, reopen)));
+  $("#day-add-workout")?.addEventListener("click", () =>
+    renderWorkoutEntryInModal(null, _dayModalKey, reopen));
+  // Boosters for this day. The pill animates in place; render() refreshes the
+  // tab behind the modal (History's booster dots, Today's strip) so it isn't
+  // stale when the modal closes.
+  wireBoosterPills($("#day-modal-inner"), () => render());
 }
 
 // Add-protein chooser for a specific day (used by the day editor). Mirrors the
