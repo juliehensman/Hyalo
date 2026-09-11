@@ -1123,14 +1123,40 @@
     font-size: 14px;
     line-height: 1.5;
   }
+  /* A logged row: accent icon · name over time · amount hard right.
+     width:100% matters — .log-item is a <button>, and buttons shrink-to-fit
+     rather than filling their parent, which was pinning the amount against
+     the name instead of the right edge. */
   .log-item {
-    padding: 16px 16px;
+    width: 100%;
+    padding: 12px 16px;
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
     transition: background 0.15s ease, transform 0.13s ease;
     text-align: left;
+  }
+  .log-item + .log-item { border-top: 1px solid var(--border); }
+  .log-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .log-icon svg { width: 16px; height: 16px; display: block; }
+  .log-icon.water { color: var(--water); background: color-mix(in srgb, var(--water) 13%, transparent); }
+  .log-icon.protein { color: var(--protein); background: color-mix(in srgb, var(--protein) 13%, transparent); }
+  .log-icon.workout { color: var(--workout); background: color-mix(in srgb, var(--workout) 13%, transparent); }
+  .log-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
   }
   .log-item:hover { background: var(--card-hover); }
   .log-item[data-entry-id] { cursor: pointer; }
@@ -1144,12 +1170,13 @@
   }
   .day-add-btn {
     flex: 1;
-    padding: 12px;
+    padding: 12px 6px;
     border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--card);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13.5px;
+    white-space: nowrap;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s ease;
@@ -1159,7 +1186,19 @@
   .day-add-btn.water { color: var(--water); }
   .day-add-btn.protein { color: var(--protein); }
   .day-add-btn.workout { color: var(--workout); }
+  /* Workout rows in the day editor. Deliberately NOT .log-list: inside a tall
+     modal that class becomes a flexible, scrolling pane, and with two of them
+     the short workout list got squeezed to a clipped empty box. This one keeps
+     its natural height and lets the entries list below do the scrolling. */
+  .day-wo-list {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
   .day-wo-label {
+    flex: 0 0 auto;
     font-size: 10.5px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1168,22 +1207,7 @@
     margin: 16px 0 8px;
     text-align: center;
   }
-  .log-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .log-bar {
-    width: 2px;
-    height: 22px;
-    border-radius: 1px;
-    flex-shrink: 0;
-  }
-  .log-bar.water { background: var(--water); }
-  .log-bar.protein { background: var(--protein); }
-  .log-bar.workout { background: var(--workout); }
   .log-name {
-    flex: 1;
     min-width: 0;
     font-size: 14px;
     font-weight: 500;
@@ -1198,6 +1222,8 @@
     font-size: 17px;
     color: var(--ink-soft);
     flex-shrink: 0;
+    padding-left: 10px;
+    font-feature-settings: "tnum";
   }
   .log-qty {
     color: var(--protein);
@@ -1545,7 +1571,7 @@
     gap: 6px;
     align-items: end;
     height: 120px;
-    margin-top: 16px; /* headroom for tapped value labels above tall bars */
+    margin-top: 24px; /* headroom so a full-height bar's value label still fits */
   }
   .chart-bar-col {
     display: flex;
@@ -1579,28 +1605,28 @@
   .chart-bar.under {
     opacity: 0.45;
   }
+  /* Each day's number, pinned just above its bar so the amounts are readable at
+     a glance. Deliberately a sibling of the bar rather than a child: an
+     under-goal bar is faded, and a child would inherit that and go faint. The
+     card-coloured chip lets it sit cleanly over the dashed goal line. */
   .chart-bar-value {
     position: absolute;
-    bottom: 100%;
     left: 50%;
-    transform: translateX(-50%) translateY(3px);
-    margin-bottom: 4px;
-    font-size: 11.5px;
+    transform: translateX(-50%);
+    margin-bottom: 3px;
+    padding: 0 3px;
+    background: var(--card);
+    border-radius: 3px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
     letter-spacing: 0.01em;
-    opacity: 0;
-    transition: opacity 0.15s ease, transform 0.15s ease;
     pointer-events: none;
     font-feature-settings: "tnum";
   }
-  .chart-bar.water .chart-bar-value { color: var(--water); }
-  .chart-bar.protein .chart-bar-value { color: var(--protein); }
-  .chart-bar-col.active .chart-bar { opacity: 1; }
-  .chart-bar-col.active .chart-bar-value {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  .chart-bar-value.water { color: var(--water); }
+  .chart-bar-value.protein { color: var(--protein); }
+  .chart-bar-value.workout { color: var(--workout); }
   .chart-goal-line {
     position: absolute;
     left: 0; right: 0;
@@ -1722,7 +1748,7 @@
     text-align: center;
   }
   /* Inside the day editor the modal already supplies padding, so drop the inset. */
-  .booster-strip.in-day { margin: 16px 0 0; }
+  .booster-strip.in-day { margin: 16px 0 0; flex: 0 0 auto; }
   .booster-strip-label {
     font-size: 10.5px;
     letter-spacing: 0.14em;
@@ -3737,7 +3763,7 @@ const STORAGE_KEY = "hyalo-v1";
 // a one-time notice. v2 = evidence-based protein ladder (build/recomp lowered).
 const CALC_VERSION = 3;
 // Bumped when default-library content changes, to top-up existing users once.
-const LIBRARY_SEED_VERSION = 7;
+const LIBRARY_SEED_VERSION = 8;
 const MS_PER_DAY = 86400000;
 
 const DEFAULT_LIBRARY = [
@@ -3772,6 +3798,7 @@ const DEFAULT_LIBRARY = [
   { id: "turkey-4oz", name: "Turkey", serving: "4 oz cooked", g: 24 },
   { id: "pork-chop-4oz", name: "Pork chop", serving: "4 oz cooked", g: 28 },
   { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 24 },
+  { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 26 },
   { id: "tofu-firm", name: "Tofu, firm", serving: "½ cup", g: 10 },
   { id: "lentils-1c", name: "Lentils", serving: "1 cup cooked", g: 18 },
   { id: "blackbeans-1c", name: "Black beans", serving: "1 cup cooked", g: 15 },
@@ -4433,6 +4460,8 @@ function normalizeState(data) {
     }
     const v5adds = [
       { id: "pork-chop-4oz", name: "Pork chop", serving: "4 oz cooked", g: 28 },
+      // v8: ground venison
+      { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 26 },
       { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 24 },
     ];
     const v5ById = new Set(s.library.map(i => i.id));
@@ -5897,6 +5926,29 @@ function renderWorkoutCard(goals) {
   </div>`;
 }
 
+/* ============ Log rows ============
+   One builder for every logged row — Today's log, the day editor's entries, and
+   its workouts — so the three stay visually identical. Inline SVG inherits the
+   row's accent colour via currentColor. */
+const LOG_ICONS = {
+  water: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c0 0-6.2 6.6-6.2 10.6a6.2 6.2 0 0 0 12.4 0c0-4-6.2-10.6-6.2-10.6z"/></svg>`,
+  // Three bonded nodes — a peptide, at a size where outlined circles would mush.
+  protein: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7.5 9.2 16 7.2M7.5 9.2 12.2 16.6M16 7.2 12.2 16.6"/><circle cx="7.5" cy="9.2" r="2.5" fill="currentColor" stroke="none"/><circle cx="16" cy="7.2" r="2.2" fill="currentColor" stroke="none"/><circle cx="12.2" cy="16.6" r="2.5" fill="currentColor" stroke="none"/></svg>`,
+  workout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6M7 7.5v9M17 7.5v9M20 9v6M7 12h10"/></svg>`,
+};
+// name/amount are pre-escaped or safe markup; meta is plain text.
+function logRow({ kind, name, meta, amount, attrs = "" }) {
+  return `
+    <button class="log-item" ${attrs}>
+      <span class="log-icon ${kind}">${LOG_ICONS[kind] || ""}</span>
+      <span class="log-main">
+        <span class="log-name">${name}</span>
+        <span class="log-time">${escapeHtml(meta)}</span>
+      </span>
+      <span class="log-amount">${amount}</span>
+    </button>`;
+}
+
 function renderTodayLog(today) {
   const entries = [
     ...today.water.map(e => ({ ...e, kind: "water" })),
@@ -5916,16 +5968,13 @@ function renderTodayLog(today) {
   <div class="section">
     <div class="section-head"><span class="section-title">Today's log</span></div>
     <div class="log-list">
-      ${entries.map(e => `
-        <button class="log-item" data-entry-id="${e.id}" data-entry-kind="${e.kind}">
-          <div class="log-time">${fmtTime(e.ts)}</div>
-          <div class="log-row">
-            <div class="log-bar ${e.kind}"></div>
-            <div class="log-name">${e.kind === "water" ? "Water" : `${escapeHtml(e.name || "Protein")}${hasQty(e.qty) ? ` <span class="log-qty">×${fmtQty(e.qty)}</span>` : ""}`}</div>
-            <div class="log-amount">${e.kind === "water" ? `${e.oz} oz` : `${e.g} g`}</div>
-          </div>
-        </button>
-      `).join("")}
+      ${entries.map(e => logRow({
+        kind: e.kind,
+        name: e.kind === "water" ? "Water" : `${escapeHtml(e.name || "Protein")}${hasQty(e.qty) ? ` <span class="log-qty">×${fmtQty(e.qty)}</span>` : ""}`,
+        meta: fmtTime(e.ts),
+        amount: e.kind === "water" ? `${e.oz} oz` : `${e.g} g`,
+        attrs: `data-entry-id="${e.id}" data-entry-kind="${e.kind}"`,
+      })).join("")}
     </div>
   </div>`;
 }
@@ -6737,6 +6786,7 @@ function renderWorkoutHistory(days) {
             <div class="chart-bar-col" data-day-key="${d.key}">
               <div class="chart-bar-stack">
                 <div class="chart-bar workout" style="height: ${pct}%"></div>
+                ${perDay[i].mins ? `<div class="chart-bar-value workout" style="bottom: ${pct}%">${perDay[i].mins}</div>` : ""}
               </div>
               <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
             </div>`;
@@ -6927,6 +6977,7 @@ function renderHistWeek() {
                 <div class="chart-bar-stack">
                   <div class="chart-goal-line" style="bottom: ${goalPct}%"></div>
                   <div class="chart-bar water ${hit ? "" : "under"}" style="height: ${pct}%"></div>
+                  ${t.water ? `<div class="chart-bar-value water" style="bottom: ${pct}%">${t.water}</div>` : ""}
                 </div>
                 <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
               </div>`;
@@ -6948,6 +6999,7 @@ function renderHistWeek() {
                 <div class="chart-bar-stack">
                   <div class="chart-goal-line" style="bottom: ${goalPct}%"></div>
                   <div class="chart-bar protein ${hit ? "" : "under"}" style="height: ${pct}%"></div>
+                  ${t.protein ? `<div class="chart-bar-value protein" style="bottom: ${pct}%">${t.protein}</div>` : ""}
                 </div>
                 <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
               </div>`;
@@ -8009,16 +8061,13 @@ function renderDayModalContent() {
   ].sort((a, b) => (a.ts < b.ts ? 1 : -1));
   const entriesHtml = entries.length === 0
     ? `<div style="text-align:center;padding:24px 0;color:var(--ink-muted);font-size:13px">No entries this day. Add one below.</div>`
-    : entries.map(e => `
-        <div class="log-item" data-entry-id="${e.id}" data-entry-kind="${e.kind}">
-          <div class="log-time">${fmtTime(e.ts)}</div>
-          <div class="log-row">
-            <div class="log-bar ${e.kind}"></div>
-            <div class="log-name">${escapeHtml(e.name)}${hasQty(e.qty) ? ` <span class="log-qty">×${fmtQty(e.qty)}</span>` : ""}</div>
-            <div class="log-amount">${e.kind === "water" ? `${e.oz} oz` : `${e.g} g`}</div>
-          </div>
-        </div>
-      `).join("");
+    : entries.map(e => logRow({
+        kind: e.kind,
+        name: `${escapeHtml(e.name)}${hasQty(e.qty) ? ` <span class="log-qty">×${fmtQty(e.qty)}</span>` : ""}`,
+        meta: fmtTime(e.ts),
+        amount: e.kind === "water" ? `${e.oz} oz` : `${e.g} g`,
+        attrs: `data-entry-id="${e.id}" data-entry-kind="${e.kind}"`,
+      })).join("");
 
   const bumpNote = hasWorkoutBump
     ? `<div style="font-size:11.5px;color:var(--ink-muted);font-style:italic;margin:6px 0 2px;text-align:center">
@@ -8032,23 +8081,17 @@ function renderDayModalContent() {
   // than as an unlabelled grey block. Tolerates partial legacy records.
   const workoutsHtml = workouts.length === 0 ? "" : `
     <div class="day-wo-label">Workouts</div>
-    <div class="log-list">
+    <div class="day-wo-list">
       ${workouts.map((w, i) => {
-        const wb = workoutBump(w);
         const type = w.type === "cardio" ? "Cardio" : "Strength";   // legacy "both" → Strength
-        const meta = [
-          w.intensity ? `${capitalize(w.intensity)} intensity` : null,
-          (wb.water || wb.protein) ? `+${wb.water}oz, +${wb.protein}g` : null,
-        ].filter(Boolean).join(" · ");
-        return `
-        <button class="log-item" data-wo-idx="${i}">
-          <div class="log-time">${escapeHtml(meta || "Workout")}</div>
-          <div class="log-row">
-            <div class="log-bar workout"></div>
-            <div class="log-name">${type}</div>
-            <div class="log-amount">${w.duration ? fmtDuration(w.duration) : "—"}</div>
-          </div>
-        </button>`;
+        const meta = w.intensity ? `${capitalize(w.intensity)} intensity` : "Workout";
+        return logRow({
+          kind: "workout",
+          name: type,
+          meta,
+          amount: w.duration ? fmtDuration(w.duration) : "—",
+          attrs: `data-wo-idx="${i}"`,
+        });
       }).join("")}
     </div>`;
 
