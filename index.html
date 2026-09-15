@@ -1567,7 +1567,9 @@
   }
   .chart-bars {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    /* Column count follows the data — set inline per chart. Hardcoding 7 here
+       made a 12-month range silently wrap onto a second row. */
+    grid-template-columns: repeat(var(--cols, 7), 1fr);
     gap: 6px;
     align-items: end;
     height: 120px;
@@ -1602,6 +1604,38 @@
   .chart-bar.water { background: var(--water); }
   .chart-bar.protein { background: var(--protein); }
   .chart-bar.workout { background: var(--workout); }
+  .chart-bar.booster { background: var(--sage); }
+  .chart-bar-value.booster { color: var(--sage); }
+  /* Range pills above the History charts — same control as the Body tab's. */
+  .hist-period-row {
+    display: flex;
+    justify-content: center;
+    margin: 0 24px 4px;
+  }
+  /* Qualifier in a chart title: "avg/day", "total", "days taken". */
+  .chart-sub {
+    font-weight: 500;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+  .booster-bars-row + .booster-bars-row { margin-top: 14px; }
+  .booster-bars-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .booster-bars-sum { font-size: 11px; color: var(--ink-muted); font-weight: 500; }
+  .chart-bars.booster-bars { height: 72px; margin-top: 18px; }
+  .chart-bars.dense .chart-bar-value {
+    font-size: 9px;
+    padding: 0 1px;
+    letter-spacing: -0.02em;
+  }
+  .chart-bars.dense .chart-day { font-size: 9.5px; }
   .chart-bar.under {
     opacity: 0.45;
   }
@@ -6766,29 +6800,28 @@ function openEntryActions(id, kind, opts = {}) {
 // no daily workout goal, so there's no goal line — bar height is minutes against
 // the week's busiest day (floored at an hour so a single short session doesn't
 // fill the card). Hidden entirely in a week with no training.
-function renderWorkoutHistory(days) {
-  const perDay = days.map(d => {
-    const ws = state.log[d.key]?.workouts || [];
-    return { mins: ws.reduce((s, w) => s + (w.duration || 0), 0), count: ws.length };
-  });
-  const totalMins = perDay.reduce((s, x) => s + x.mins, 0);
+function renderWorkoutHistory(buckets, stats, rangeLabel, isDaily, dense = "") {
+  const totalMins = stats.reduce((s, x) => s + x.mins, 0);
   if (!totalMins) return "";
-  const sessions = perDay.reduce((s, x) => s + x.count, 0);
-  const maxMin = Math.max(...perDay.map(x => x.mins), 60);
+  const sessions = stats.reduce((s, x) => s + x.sessions, 0);
+  // Unlike water/protein these are bucket totals, not averages — "150 min this
+  // month" is how training reads. Floor the scale at an hour so one short
+  // session doesn't fill the card.
+  const maxMin = Math.max(...stats.map(x => x.mins), 60);
   return `
     <div class="history-chart-card">
-      <div class="history-chart-title workout"><span class="swatch"></span>Workouts — last 7 days</div>
-      <div class="chart-bars">
-        ${days.map((d, i) => {
-          const pct = (perDay[i].mins / maxMin) * 100;
-          const isToday = d.key === todayKey();
+      <div class="history-chart-title workout"><span class="swatch"></span>Workouts — ${rangeLabel}${isDaily ? "" : ` <span class="chart-sub">total</span>`}</div>
+      <div class="chart-bars${dense}" style="--cols:${buckets.length}">
+        ${buckets.map((b, i) => {
+          const mins = stats[i].mins;
+          const pct = (mins / maxMin) * 100;
           return `
-            <div class="chart-bar-col" data-day-key="${d.key}">
+            <div class="chart-bar-col" ${isDaily ? `data-day-key="${b.dayKey}"` : `data-bucket-month="${b.month}"`}>
               <div class="chart-bar-stack">
                 <div class="chart-bar workout" style="height: ${pct}%"></div>
-                ${perDay[i].mins ? `<div class="chart-bar-value workout" style="bottom: ${pct}%">${perDay[i].mins}</div>` : ""}
+                ${mins ? `<div class="chart-bar-value workout" style="bottom: ${pct}%">${mins}</div>` : ""}
               </div>
-              <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
+              <div class="chart-day ${b.current ? "today" : ""}">${b.label}</div>
             </div>`;
         }).join("")}
       </div>
@@ -6799,56 +6832,166 @@ function renderWorkoutHistory(days) {
 // Per-booster 7-day signal for History: one track per enabled booster, a sage
 // dot filled on days it was taken, hollow otherwise — distinguishable at a
 // glance by its own row, aligned to the same day columns as the charts.
-function renderBoosterHistory(days) {
+function renderBoosterHistory(buckets, rangeLabel, isDaily, dense = "") {
   const enabled = boosterEnabledList();
   if (!enabled.length) return "";
-  const tracks = enabled.map(b => `
-    <div class="booster-hist-row">
-      <div class="booster-hist-label">${b.label}</div>
-      <div class="booster-hist-track">
-        ${days.map(d => `<span class="booster-dot${boosterTakenOn(d.key, b.id) ? " on" : ""}"></span>`).join("")}
-      </div>
-    </div>`).join("");
-  return `
-    <div class="history-chart-card">
-      <div class="history-chart-title booster"><span class="swatch"></span>Boosters — last 7 days</div>
-      <div class="booster-history">
-        ${tracks}
-        <div class="booster-hist-row booster-hist-days">
-          <div class="booster-hist-label"></div>
-          <div class="booster-hist-track">
-            ${days.map(d => `<span class="booster-hist-day${d.key === todayKey() ? " today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</span>`).join("")}
+
+  if (isDaily) {
+    // A week fits as a straight taken/not dot per day.
+    const tracks = enabled.map(b => `
+      <div class="booster-hist-row">
+        <div class="booster-hist-label">${b.label}</div>
+        <div class="booster-hist-track">
+          ${buckets.map(d => `<span class="booster-dot${boosterTakenOn(d.dayKey, b.id) ? " on" : ""}"></span>`).join("")}
+        </div>
+      </div>`).join("");
+    return `
+      <div class="history-chart-card">
+        <div class="history-chart-title booster"><span class="swatch"></span>Boosters — ${rangeLabel}</div>
+        <div class="booster-history">
+          ${tracks}
+          <div class="booster-hist-row booster-hist-days">
+            <div class="booster-hist-label"></div>
+            <div class="booster-hist-track">
+              ${buckets.map(d => `<span class="booster-hist-day${d.current ? " today" : ""}">${d.label}</span>`).join("")}
+            </div>
           </div>
         </div>
-      </div>
+      </div>`;
+  }
+
+  // Longer ranges: dots can't stretch, so each bucket becomes a bar of days taken.
+  const rows = enabled.map(b => {
+    const counts = buckets.map(bk => bk.days.reduce((n, k) => n + (boosterTakenOn(k, b.id) ? 1 : 0), 0));
+    const total = counts.reduce((a, c) => a + c, 0);
+    const maxCount = Math.max(...buckets.map(bk => bk.days.length), 1);
+    return `
+      <div class="booster-bars-row">
+        <div class="booster-bars-title">${b.label} <span class="booster-bars-sum">${total} day${total === 1 ? "" : "s"}</span></div>
+        <div class="chart-bars booster-bars${dense}" style="--cols:${buckets.length}">
+          ${buckets.map((bk, i) => {
+            const pct = (counts[i] / maxCount) * 100;
+            return `
+              <div class="chart-bar-col" data-bucket-month="${bk.month}">
+                <div class="chart-bar-stack">
+                  <div class="chart-bar booster" style="height: ${pct}%"></div>
+                  ${counts[i] ? `<div class="chart-bar-value booster" style="bottom: ${pct}%">${counts[i]}</div>` : ""}
+                </div>
+                <div class="chart-day ${bk.current ? "today" : ""}">${bk.label}</div>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="history-chart-card">
+      <div class="history-chart-title booster"><span class="swatch"></span>Boosters — ${rangeLabel} <span class="chart-sub">days taken</span></div>
+      ${rows}
     </div>`;
 }
 
 /* ============ History views ============
-   Three lenses on the same log: Week (7-day detail bars), Month (calendar grid
-   with a met/missed dot per goal), and Year (twelve month tiles, heat-tinted by
-   how many days both goals were met). Every day cell taps into the editable day
-   view, so Year → Month → Day drills all the way down. */
-let _histView = "week";        // "week" | "month" | "year"
+   Three lenses on the same log: Charts (trend bars over a selectable range),
+   Calendar (month grid with a met/missed dot per goal), and Year (twelve month
+   tiles, heat-tinted by how many days both goals were met). Every day cell taps
+   into the editable day view, so Year → Calendar → Day drills all the way down. */
+let _histView = "charts";      // "charts" | "calendar" | "year"
+let _histPeriod = "1w";        // chart range: "1w" | "1m" | "6m" | "1y"
 let _histMonth = null;         // "YYYY-MM" anchor for the month grid
 let _histYear = null;          // year anchor for the year overview
+
+const HIST_PERIODS = [
+  { key: "1w", label: "1W" },
+  { key: "1m", label: "1M" },
+  { key: "6m", label: "6M" },
+  { key: "1y", label: "1Y" },
+];
 
 function renderHistory() {
   if (!_histMonth) _histMonth = todayKey().slice(0, 7);
   if (!_histYear) _histYear = new Date().getFullYear();
-  const body = _histView === "month" ? renderHistMonth()
-             : _histView === "year"  ? renderHistYear()
-             : renderHistWeek();
+  const body = _histView === "calendar" ? renderHistMonth()
+             : _histView === "year"     ? renderHistYear()
+             : renderHistCharts();
   $("#main-content").innerHTML = renderHistToggle() + body;
   wireHistToggle();
-  if (_histView === "month") wireHistMonth();
+  if (_histView === "calendar") wireHistMonth();
   else if (_histView === "year") wireHistYear();
-  else wireHistWeek();
+  else wireHistCharts();
 }
 
 function renderHistToggle() {
   const opt = (k, label) => `<button class="hist-seg${_histView === k ? " active" : ""}" data-hist-view="${k}">${label}</button>`;
-  return `<div class="hist-toggle">${opt("week", "Week")}${opt("month", "Month")}${opt("year", "Year")}</div>`;
+  return `<div class="hist-toggle">${opt("charts", "Charts")}${opt("calendar", "Calendar")}${opt("year", "Year")}</div>`;
+}
+
+/* ---- Chart buckets ----
+   A bucket is one bar. At 1W a bucket is a single day; at longer ranges days are
+   grouped (weeks, then months) so the bars stay readable and labelled on a phone
+   instead of cramming 365 slivers across 300px. */
+function histBuckets(period) {
+  const tk = todayKey();
+  const out = [];
+  if (period === "1w") {
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = todayKey(d);
+      out.push({ id: k, label: d.toLocaleDateString(undefined, { weekday: "narrow" }),
+                 days: [k], dayKey: k, month: k.slice(0, 7), current: i === 0 });
+    }
+  } else if (period === "1m") {
+    // Four trailing 7-day windows, oldest first; labelled by the week's start.
+    for (let w = 3; w >= 0; w--) {
+      const days = [];
+      let start = null;
+      for (let i = w * 7 + 6; i >= w * 7; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        if (!start) start = new Date(d);
+        days.push(todayKey(d));
+      }
+      out.push({ id: "w" + w, label: `${start.getMonth() + 1}/${start.getDate()}`,
+                 days, month: todayKey(start).slice(0, 7), current: w === 0 });
+    }
+  } else {
+    const n = period === "6m" ? 6 : 12;
+    for (let m = n - 1; m >= 0; m--) {
+      const d = new Date(); d.setMonth(d.getMonth() - m, 1);
+      const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const { daysInMonth } = monthMeta(mk);
+      const days = [];
+      for (let i = 1; i <= daysInMonth; i++) {
+        const k = `${mk}-${String(i).padStart(2, "0")}`;
+        if (k <= tk) days.push(k);          // never average in the future
+      }
+      out.push({ id: mk, label: d.toLocaleDateString(undefined, { month: n === 6 ? "short" : "narrow" }),
+                 days, month: mk, current: m === 0 });
+    }
+  }
+  return out;
+}
+
+// Water/protein are averaged over days actually logged, so a gap in tracking
+// doesn't masquerade as a bad week. Workouts and boosters are counted over the
+// whole bucket, since a day without training is a real zero.
+function bucketStats(b) {
+  let wSum = 0, pSum = 0, logged = 0, wGoal = 0, pGoal = 0, gDays = 0, mins = 0, sessions = 0;
+  b.days.forEach(k => {
+    const day = state.log[k];
+    const t = dayTotals(k);
+    if (day && ((day.water?.length || 0) || (day.protein?.length || 0))) {
+      wSum += t.water; pSum += t.protein; logged++;
+    }
+    const g = goalsForDay(k);
+    wGoal += g.water; pGoal += g.protein; gDays++;
+    (day?.workouts || []).forEach(w => { mins += w.duration || 0; sessions++; });
+  });
+  return {
+    water: logged ? wSum / logged : 0,
+    protein: logged ? pSum / logged : 0,
+    waterGoal: gDays ? wGoal / gDays : 0,
+    proteinGoal: gDays ? pGoal / gDays : 0,
+    logged, days: b.days.length, mins, sessions,
+  };
 }
 function wireHistToggle() {
   $$("[data-hist-view]").forEach(b => b.addEventListener("click", () => {
@@ -6887,43 +7030,84 @@ function monthBounds() {
   return { earliest: earliestLogKey().slice(0, 7), latest: todayKey().slice(0, 7) };
 }
 
-function renderHistWeek() {
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push({ date: d, key: todayKey(d) });
-  }
-  const totals = days.map(d => dayTotals(d.key));
-  const dayGoals = days.map(d => goalsForDay(d.key));
+function renderHistCharts() {
+  const period = _histPeriod;
+  const buckets = histBuckets(period);
+  const stats = buckets.map(bucketStats);
+  const isDaily = period === "1w";
+  const rangeLabel = { "1w": "last 7 days", "1m": "last 4 weeks", "6m": "last 6 months", "1y": "last 12 months" }[period];
+  // At 1W a bar is one day's total; beyond that it's an average day in that
+  // bucket — which is what keeps the goal line meaningful at every range.
+  const unitNote = isDaily ? "" : ` <span class="chart-sub">avg/day</span>`;
 
-  // Streaks: consecutive days where each metric was hit, judged against each
-  // day's own goal (base + that day's workout bump). Today counts once it's
-  // hit, but while it's still in progress it neither adds to nor breaks the
-  // streak — so a perfect yesterday still shows even early in the morning.
+  // Streaks describe right now, so they ignore the chart range.
+  const sDays = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); sDays.push(todayKey(d)); }
+  const sTotals = sDays.map(k => dayTotals(k));
+  const sGoals = sDays.map(k => goalsForDay(k));
   function streakFor(predicate) {
-    let s = 0;
-    for (let i = days.length - 1; i >= 0; i--) {
-      if (predicate(totals[i], dayGoals[i])) { s++; continue; }
-      if (i === days.length - 1) continue;
+    let n = 0;
+    for (let i = sDays.length - 1; i >= 0; i--) {
+      if (predicate(sTotals[i], sGoals[i])) { n++; continue; }
+      if (i === sDays.length - 1) continue;   // today in progress neither adds nor breaks
       break;
     }
-    return s;
+    return n;
   }
   const streakWater = streakFor((t, g) => t.water >= g.water);
   const streakProtein = streakFor((t, g) => t.protein >= g.protein);
   const streakBoth = streakFor((t, g) => t.water >= g.water && t.protein >= g.protein);
-  // Avg this week
-  const avgW = Math.round(totals.reduce((s, t) => s + t.water, 0) / 7);
-  const avgP = Math.round(totals.reduce((s, t) => s + t.protein, 0) / 7);
 
-  // Scale so the tallest of (each day's goal + headroom) or actual intake fits
-  const maxW = Math.max(...dayGoals.map(g => g.water * 1.1), ...totals.map(t => t.water), 1);
-  const maxP = Math.max(...dayGoals.map(g => g.protein * 1.1), ...totals.map(t => t.protein), 1);
+  // Period average over every logged day in range (not an average of averages,
+  // which would over-weight a sparse month).
+  const allDays = buckets.flatMap(b => b.days);
+  let aw = 0, ap = 0, an = 0;
+  allDays.forEach(k => {
+    const day = state.log[k];
+    if (day && ((day.water?.length || 0) || (day.protein?.length || 0))) {
+      const t = dayTotals(k); aw += t.water; ap += t.protein; an++;
+    }
+  });
+  const avgW = an ? Math.round(aw / an) : 0;
+  const avgP = an ? Math.round(ap / an) : 0;
+  const avgLabel = { "1w": "7-day avg", "1m": "4-week avg", "6m": "6-month avg", "1y": "12-month avg" }[period];
 
-  const totalLogged = totals.some(t => t.water > 0 || t.protein > 0);
+  const maxW = Math.max(...stats.map(x => x.waterGoal * 1.1), ...stats.map(x => x.water), 1);
+  const maxP = Math.max(...stats.map(x => x.proteinGoal * 1.1), ...stats.map(x => x.protein), 1);
+  const anyLogged = stats.some(x => x.logged > 0);
+  // 12 monthly bars leave ~22px per column — too tight for the normal label size.
+  const dense = buckets.length >= 10 ? " dense" : "";
 
-  const html = `
+  const periodPills = `
+    <div class="hist-period-row">
+      <div class="chart-periods">
+        ${HIST_PERIODS.map(x => `<button class="chart-period${x.key === period ? " active" : ""}" data-hist-period="${x.key}">${x.label}</button>`).join("")}
+      </div>
+    </div>`;
+
+  // One bar-chart body, shared by water and protein.
+  function barChart(kind, max, valueOf, goalOf) {
+    return buckets.map((b, i) => {
+      const v = valueOf(stats[i]);
+      const goal = goalOf(stats[i]);
+      const pct = Math.min(v / max, 1) * 100;
+      const goalPct = Math.min(goal / max, 1) * 100;
+      const hit = v > 0 && v >= goal;
+      const shown = Math.round(v);
+      return `
+        <div class="chart-bar-col" ${isDaily ? `data-day-key="${b.dayKey}"` : `data-bucket-month="${b.month}"`}>
+          <div class="chart-bar-stack">
+            ${goal ? `<div class="chart-goal-line" style="bottom: ${goalPct}%"></div>` : ""}
+            <div class="chart-bar ${kind} ${hit ? "" : "under"}" style="height: ${pct}%"></div>
+            ${shown ? `<div class="chart-bar-value ${kind}" style="bottom: ${pct}%">${shown}</div>` : ""}
+          </div>
+          <div class="chart-day ${b.current ? "today" : ""}">${b.label}</div>
+        </div>`;
+    }).join("");
+  }
+
+  return `
+    ${periodPills}
     <div class="history-stat-row">
       <div class="history-stat">
         <div class="history-stat-label">Streak (days)</div>
@@ -6945,7 +7129,7 @@ function renderHistWeek() {
         </div>
       </div>
       <div class="history-stat">
-        <div class="history-stat-label">7-day avg</div>
+        <div class="history-stat-label">${avgLabel}</div>
         <div style="display:flex;justify-content:center;align-items:baseline;gap:14px;margin-top:4px">
           <div style="text-align:center">
             <div class="history-stat-num water" style="margin-top:0">${avgW}<span style="font-size:18px;color:var(--ink-soft)">oz</span></div>
@@ -6960,65 +7144,41 @@ function renderHistWeek() {
       </div>
     </div>
 
-    ${!totalLogged ? `
-      <div class="history-chart-card"><div class="chart-empty">Log a few entries to see your week here.</div></div>
+    ${!anyLogged ? `
+      <div class="history-chart-card"><div class="chart-empty">Log a few entries to see your trends here.</div></div>
     ` : `
       <div class="history-chart-card">
-        <div class="history-chart-title water"><span class="swatch"></span>Water — last 7 days</div>
-        <div class="chart-bars">
-          ${days.map((d, i) => {
-            const t = totals[i];
-            const pct = Math.min(t.water / maxW, 1) * 100;
-            const goalPct = (dayGoals[i].water / maxW) * 100;
-            const hit = t.water >= dayGoals[i].water;
-            const isToday = d.key === todayKey();
-            return `
-              <div class="chart-bar-col" data-day-key="${d.key}">
-                <div class="chart-bar-stack">
-                  <div class="chart-goal-line" style="bottom: ${goalPct}%"></div>
-                  <div class="chart-bar water ${hit ? "" : "under"}" style="height: ${pct}%"></div>
-                  ${t.water ? `<div class="chart-bar-value water" style="bottom: ${pct}%">${t.water}</div>` : ""}
-                </div>
-                <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
-              </div>`;
-          }).join("")}
-        </div>
+        <div class="history-chart-title water"><span class="swatch"></span>Water — ${rangeLabel}${unitNote}</div>
+        <div class="chart-bars${dense}" style="--cols:${buckets.length}">${barChart("water", maxW, x => x.water, x => x.waterGoal)}</div>
       </div>
-
       <div class="history-chart-card">
-        <div class="history-chart-title protein"><span class="swatch"></span>Protein — last 7 days</div>
-        <div class="chart-bars">
-          ${days.map((d, i) => {
-            const t = totals[i];
-            const pct = Math.min(t.protein / maxP, 1) * 100;
-            const goalPct = (dayGoals[i].protein / maxP) * 100;
-            const hit = t.protein >= dayGoals[i].protein;
-            const isToday = d.key === todayKey();
-            return `
-              <div class="chart-bar-col" data-day-key="${d.key}">
-                <div class="chart-bar-stack">
-                  <div class="chart-goal-line" style="bottom: ${goalPct}%"></div>
-                  <div class="chart-bar protein ${hit ? "" : "under"}" style="height: ${pct}%"></div>
-                  ${t.protein ? `<div class="chart-bar-value protein" style="bottom: ${pct}%">${t.protein}</div>` : ""}
-                </div>
-                <div class="chart-day ${isToday ? "today" : ""}">${d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</div>
-              </div>`;
-          }).join("")}
-        </div>
+        <div class="history-chart-title protein"><span class="swatch"></span>Protein — ${rangeLabel}${unitNote}</div>
+        <div class="chart-bars${dense}" style="--cols:${buckets.length}">${barChart("protein", maxP, x => x.protein, x => x.proteinGoal)}</div>
       </div>
     `}
-    ${renderWorkoutHistory(days)}
-    ${renderBoosterHistory(days)}
+    ${renderWorkoutHistory(buckets, stats, rangeLabel, isDaily, dense)}
+    ${renderBoosterHistory(buckets, rangeLabel, isDaily, dense)}
   `;
-  return html;
 }
 
-function wireHistWeek() {
-  // Tap a bar (anywhere in its column) to open that day's full log.
-  $$("#main-content .chart-bar-col").forEach(col => {
+function wireHistCharts() {
+  $$("[data-hist-period]").forEach(b => b.addEventListener("click", () => {
+    _histPeriod = b.dataset.histPeriod;
+    renderHistory();
+  }));
+  // A daily bar opens that day; an aggregated bar drills into its month.
+  $$("#main-content .chart-bar-col[data-day-key]").forEach(col => {
     col.addEventListener("click", () => {
       if (navigator.vibrate) navigator.vibrate(5);
       openDayLogModal(col.dataset.dayKey);
+    });
+  });
+  $$("#main-content .chart-bar-col[data-bucket-month]").forEach(col => {
+    col.addEventListener("click", () => {
+      if (navigator.vibrate) navigator.vibrate(5);
+      _histMonth = col.dataset.bucketMonth;
+      _histView = "calendar";
+      renderHistory();
     });
   });
 }
