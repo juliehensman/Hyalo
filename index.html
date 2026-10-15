@@ -3673,7 +3673,7 @@
     <!-- Step 4: Body composition (optional) -->
     <div class="onb-step" data-step="4">
       <h1>Body composition</h1>
-      <p class="onb-sub">Protein needs track lean mass, so this fine-tunes your protein goal. Skip if unsure — it won't affect water.</p>
+      <p class="onb-sub">Used to plan protein around a goal body composition. Skip if unsure — it won't affect water.</p>
 
       <div class="field">
         <span class="field-label">How would you describe your build? <span style="color:var(--ink-muted);font-weight:500">· optional</span></span>
@@ -3730,7 +3730,7 @@
         <div class="ex-subtotal"><span>Suggested</span><span class="ex-val" id="onb-planner-result">—</span></div>
       </div>
 
-      <p class="planner-caveat" style="text-align:left">Same per-kg-of-lean-mass rate as your base goal, applied to your projected goal lean mass. Muscle gain ranges are estimates — people vary widely.</p>
+      <p class="planner-caveat" style="text-align:left">Same g-per-lb rate as your base goal, applied to your projected goal weight. Muscle gain ranges are estimates — people vary widely.</p>
 
       <div class="onb-actions">
         <button class="btn btn-secondary" data-prev="4">Back</button>
@@ -3766,7 +3766,7 @@
           </button>
           <button class="card-option" data-val="pregnant">
             <div class="card-option-title">Pregnant</div>
-            <div class="card-option-desc">+25g protein, +24oz water</div>
+            <div class="card-option-desc">+25g protein, +10oz water</div>
           </button>
           <button class="card-option" data-val="breastfeeding">
             <div class="card-option-title">Breastfeeding</div>
@@ -3870,12 +3870,34 @@ const STORAGE_KEY = "hyalo-v1";
 // a one-time notice. v2 = evidence-based protein ladder (build/recomp lowered).
 const CALC_VERSION = 3;
 // Bumped when default-library content changes, to top-up existing users once.
-const LIBRARY_SEED_VERSION = 8;
+const LIBRARY_SEED_VERSION = 9;
 const MS_PER_DAY = 86400000;
 
+// v9 audit: several "cooked" meat entries carried RAW-meat protein values (and
+// lobster was overstated). Corrected to USDA cooked figures. Used by the library
+// migration and to remap quick-log buttons learned from older logs.
+const LIBRARY_CORRECTIONS = [
+  { id: "chicken-6oz", name: "Chicken breast", from: 42, to: 53 },
+  { id: "greek-yog-1c", name: "Greek yogurt", from: 17, to: 23 },
+  { id: "beef-4oz", name: "Beef, ground 90/10", from: 22, to: 30 },
+  { id: "steak-4oz", name: "Steak", from: 25, to: 31 },
+  { id: "turkey-4oz", name: "Turkey", from: 24, to: 33 },
+  { id: "pork-ground-4oz", name: "Ground pork", from: 24, to: 29 },
+  { id: "venison-ground-4oz", name: "Ground venison", from: 26, to: 30 },
+  { id: "lobster-tail", name: "Lobster tail", from: 40, to: 27 },
+  { id: "tuna-steak-4oz", name: "Tuna steak", from: 30, to: 33 },
+  { id: "tuna-steak-6oz", name: "Tuna steak", from: 45, to: 50 },
+  { id: "beef-rib-8oz", name: "Beef ribeye", from: 50, to: 55 },
+  { id: "beef-rib-10oz", name: "Beef ribeye", from: 62, to: 69 },
+];
+function correctedProteinG(name, g) {
+  const c = LIBRARY_CORRECTIONS.find(x => x.name === name && x.from === g);
+  return c ? c.to : g;
+}
+
 const DEFAULT_LIBRARY = [
-  { id: "chicken-6oz", name: "Chicken breast", serving: "6 oz cooked", g: 42 },
-  { id: "greek-yog-1c", name: "Greek yogurt", serving: "1 cup, plain", g: 17 },
+  { id: "chicken-6oz", name: "Chicken breast", serving: "6 oz cooked", g: 53 },
+  { id: "greek-yog-1c", name: "Greek yogurt", serving: "1 cup, plain nonfat", g: 23 },
   { id: "egg-large", name: "Egg", serving: "1 large", g: 6 },
   { id: "egg-hb", name: "Hard-boiled egg", serving: "1 large", g: 6 },
   { id: "cottage-1c", name: "Cottage cheese", serving: "1 cup", g: 28 },
@@ -3883,18 +3905,18 @@ const DEFAULT_LIBRARY = [
   { id: "shake", name: "Protein shake", serving: "1 scoop, ~30g powder", g: 25 },
   { id: "whey-iso", name: "Whey isolate", serving: "1 scoop", g: 25 },
   { id: "tuna-can", name: "Tuna", serving: "1 can, 5 oz", g: 30 },
-  { id: "beef-4oz", name: "Beef, ground 90/10", serving: "4 oz cooked", g: 22 },
-  { id: "steak-4oz", name: "Steak", serving: "4 oz cooked", g: 25 },
+  { id: "beef-4oz", name: "Beef, ground 90/10", serving: "4 oz cooked", g: 30 },
+  { id: "steak-4oz", name: "Steak", serving: "4 oz cooked", g: 31 },
   { id: "beef-tend-4oz", name: "Beef tenderloin", serving: "4 oz cooked", g: 30 },
   { id: "beef-tend-6oz", name: "Beef tenderloin", serving: "6 oz cooked", g: 45 },
-  { id: "beef-rib-8oz", name: "Beef ribeye", serving: "8 oz cooked", g: 50 },
-  { id: "beef-rib-10oz", name: "Beef ribeye", serving: "10 oz cooked", g: 62 },
+  { id: "beef-rib-8oz", name: "Beef ribeye", serving: "8 oz cooked", g: 55 },
+  { id: "beef-rib-10oz", name: "Beef ribeye", serving: "10 oz cooked", g: 69 },
   { id: "salmon-fillet", name: "Salmon", serving: "1 typical fillet, ~5 oz cooked", g: 35 },
   { id: "halibut-4oz", name: "Halibut", serving: "4 oz cooked", g: 24 },
   { id: "halibut-6oz", name: "Halibut", serving: "6 oz cooked", g: 36 },
-  { id: "tuna-steak-4oz", name: "Tuna steak", serving: "4 oz cooked fillet", g: 30 },
-  { id: "tuna-steak-6oz", name: "Tuna steak", serving: "6 oz cooked fillet", g: 45 },
-  { id: "lobster-tail", name: "Lobster tail", serving: "1 typical, ~5 oz cooked meat", g: 40 },
+  { id: "tuna-steak-4oz", name: "Tuna steak", serving: "4 oz cooked fillet", g: 33 },
+  { id: "tuna-steak-6oz", name: "Tuna steak", serving: "6 oz cooked fillet", g: 50 },
+  { id: "lobster-tail", name: "Lobster tail", serving: "1 typical, ~5 oz cooked meat", g: 27 },
   { id: "shrimp-sm", name: "Shrimp, small", serving: "1 shrimp", g: 1 },
   { id: "scallop-sea", name: "Sea scallop", serving: "1 large scallop", g: 5 },
   { id: "scallop-bay", name: "Bay scallop", serving: "1 small scallop", g: 1 },
@@ -3902,10 +3924,10 @@ const DEFAULT_LIBRARY = [
   { id: "oyster-1", name: "Raw oyster", serving: "1 medium oyster", g: 1 },
   { id: "snow-crab-1", name: "Snow crab", serving: "1 crab (no body)", g: 30 },
   { id: "king-crab-1", name: "King crab", serving: "1 crab (no body)", g: 180 },
-  { id: "turkey-4oz", name: "Turkey", serving: "4 oz cooked", g: 24 },
+  { id: "turkey-4oz", name: "Turkey", serving: "4 oz cooked", g: 33 },
   { id: "pork-chop-4oz", name: "Pork chop", serving: "4 oz cooked", g: 28 },
-  { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 24 },
-  { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 26 },
+  { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 29 },
+  { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 30 },
   { id: "tofu-firm", name: "Tofu, firm", serving: "½ cup", g: 10 },
   { id: "lentils-1c", name: "Lentils", serving: "1 cup cooked", g: 18 },
   { id: "blackbeans-1c", name: "Black beans", serving: "1 cup cooked", g: 15 },
@@ -4075,14 +4097,14 @@ const LEARN_CATEGORIES = [
       {
         id: "protein-goal",
         title: "How your protein goal is calculated",
-        summary: "Hyalo scales protein to your lean mass, not total weight — fat tissue doesn't need feeding. Rates are set per kilogram of lean tissue from sports-nutrition research: around the 1.6–2.2 g/kg-bodyweight range for building and maintaining, higher for fat loss, and capped where the benefit plateaus.",
+        summary: "Hyalo sets protein in grams per pound of body weight, from your goal: 0.70 g/lb for general health up to 1.0 g/lb for fat loss. That spans the research range where muscle benefit lives (about 0.73–1.0 g/lb), capped where it plateaus.",
         detail: `
-          <p>The headline numbers come from a large body of sports-nutrition research: for active people aiming to build or maintain muscle, roughly 1.6–2.2 grams of protein per kilogram of bodyweight per day captures where the benefit lives. Below that range, muscle-building is often under-supported; above it, the returns flatten out. Fat loss is the exception — a calorie deficit justifies more, as the next paragraph explains. Hyalo works in grams per kilogram of <em>lean</em> mass and is anchored to these findings, adjusted for your particular situation rather than applied as a blanket number.</p>
-          <p>The target scales to lean mass, not gross bodyweight, whenever you've entered a body-fat figure. The reasoning is mechanical: muscle, organs, and other lean tissue use protein, while fat tissue is largely metabolically inert in this respect and doesn't need feeding. Two people at the same weight but different body compositions don't have the same protein requirement, and basing the figure on the tissue that actually uses protein makes it both more accurate and, often, more achievable than scaling off total weight.</p>
-          <p>Your stated goal sets the rate, because different objectives place different demands on protein. Actively building muscle raises the target to supply the raw material for growth. Losing fat raises it too — arguably most of all — because in a calorie deficit, ample protein is the single most important dietary factor protecting muscle from being broken down for energy alongside the fat you're trying to lose; published work puts the requirement for lean dieters as high as ~3.1 grams per kilogram of lean mass. Simple maintenance sits a little lower, since you're sustaining rather than constructing.</p>
-          <p>Activity level nudges the figure up further, reflecting the greater repair and turnover that training demands. There's also a deliberate floor for older adults, because ageing muscle responds less readily to protein — the anabolic resistance described in the muscle-synthesis topic — so the same result requires a higher intake. Raising the minimum for older users is a hedge against the gradual, often silent muscle loss that otherwise accompanies ageing.</p>
-          <p>There's a sensible cap at the top end — around 3.1 grams per kilogram of lean mass — because benefit plateaus. Past a certain point, additional protein does little for muscle and mostly displaces the carbohydrates and fats that fuel training and overall health. Capping the target keeps the recommendation honest and practical rather than chasing an ever-higher number that delivers diminishing value, a point the upper-limit topic develops.</p>
-          <p>Finally, training days add a same-day bump on top of the baseline, scaled to how hard and how long you trained, with a one-time bonus applied on any day you do resistance work — reflecting the elevated synthesis and repair that follow a real session. And none of this is locked: you can override the whole calculation with a figure of your own, or have the planner set protein around a specific goal body-fat target. The math is a well-reasoned starting point, but the final number is yours.</p>
+          <p>The headline numbers come from a large body of sports-nutrition research. A major 2018 meta-analysis (Morton et al.) found the muscle-building benefit of protein levels off around 0.73 grams per pound of body weight per day, with the upper edge of the estimate near 1.0 g/lb. Below that range, muscle-building is often under-supported; above it, the returns flatten out. Hyalo keeps every rate inside it.</p>
+          <p>The math is simple on purpose: your weight in pounds times a rate. Your everyday goal uses your current weight. If you set a goal body composition on the Body tab, the planner uses your projected goal weight instead — that's where body fat enters the picture, so someone carrying more fat than they intend to keep isn't fed for weight they plan to lose.</p>
+          <p>Your stated goal sets the rate: general health 0.70 g/lb, maintain 0.80, build 0.90, recomposition 0.95, and fat loss 1.00. Building muscle needs raw material for growth. Fat loss sits highest because in a calorie deficit, ample protein is the single most important dietary factor protecting muscle from being broken down alongside the fat. Recomposition — losing fat while building muscle at roughly steady weight — sits just below it. Maintenance is lower, since you're sustaining rather than constructing.</p>
+          <p>These rates already assume you train, so neither your everyday activity level nor individual workouts add protein on top — counting training twice would push the target past the point where it helps. For older adults, ageing muscle responds less readily to protein (the anabolic resistance described in the muscle-synthesis topic); expert groups recommend at least 0.45–0.55 g/lb, and every Hyalo rate is already above that.</p>
+          <p>There's a cap at 1.0 g/lb because benefit plateaus. Past that point, additional protein does little for muscle and mostly displaces the carbohydrates and fats that fuel training and overall health. Capping the target keeps the recommendation honest rather than chasing an ever-higher number that delivers diminishing value, a point the upper-limit topic develops.</p>
+          <p>Pregnancy and breastfeeding add 25 grams, matching the official recommended increase for those stages. And none of this is locked: you can override the whole calculation with a figure of your own, or have the planner set protein around a specific goal body-fat target. The math is a well-reasoned starting point, but the final number is yours.</p>
         `,
       },
       {
@@ -4114,9 +4136,9 @@ const LEARN_CATEGORIES = [
       {
         id: "protein-max",
         title: "How much protein is too much",
-        summary: "For healthy people, very high protein is safe but offers diminishing returns past roughly 2.2 g/kg for muscle. The old worry that protein harms healthy kidneys isn't supported by evidence — though those with kidney disease should follow medical guidance.",
+        summary: "For healthy people, very high protein is safe but offers diminishing returns past roughly 1.0 g per pound of body weight for muscle. The old worry that protein harms healthy kidneys isn't supported by evidence — though those with kidney disease should follow medical guidance.",
         detail: `
-          <p>For the purpose of building muscle, the benefit of additional protein plateaus. Past roughly 1.6–2.2 grams per kilogram of bodyweight per day, more protein adds little to the muscle-building response — the machinery is already being supplied and stimulated about as much as it can use. The extra isn't harmful, it's simply not doing much further work, which is precisely why a well-designed protein target includes a cap rather than encouraging ever-larger amounts.</p>
+          <p>For the purpose of building muscle, the benefit of additional protein plateaus. Past roughly 0.73–1.0 grams per pound of body weight per day, more protein adds little to the muscle-building response — the machinery is already being supplied and stimulated about as much as it can use. The extra isn't harmful, it's simply not doing much further work, which is precisely why a well-designed protein target includes a cap rather than encouraging ever-larger amounts.</p>
           <p>During fat loss, the genuinely useful range can run somewhat higher. In a calorie deficit, higher protein helps preserve muscle that would otherwise be broken down for energy, and it blunts hunger, making the deficit easier to sustain. So a person actively dieting may sit toward the upper end, or briefly above the muscle-building range, with good reason. Even here, though, there's a ceiling beyond which you're mostly displacing other nutrients for no added return.</p>
           <p>The most persistent fear — that high protein damages the kidneys — is not supported by the evidence in people with normal kidney function. Studies of higher-protein diets in healthy adults, including longer-term ones, have not shown the kidney harm the myth predicts. The body adapts its filtration to handle the protein load, and a temporary rise in a marker like filtration rate reflects normal adaptation, not injury. For healthy kidneys, higher protein appears safe.</p>
           <p>The genuine and important exception is existing kidney disease. For people whose kidney function is already compromised, protein intake does need to be managed carefully, because the impaired kidneys handle the byproducts of protein metabolism less effectively. This is a matter for a doctor or renal dietitian, not a general guideline, and nothing here should override individualized medical advice. Certain other conditions — some liver diseases, particular metabolic disorders — likewise call for tailored guidance.</p>
@@ -4171,11 +4193,11 @@ const LEARN_CATEGORIES = [
       {
         id: "lean-mass",
         title: "Lean mass",
-        summary: "Lean mass is everything that isn't fat — muscle, bone, organs, water. It's the engine of your metabolism and the tissue protein maintains, which is why Hyalo targets protein to lean mass rather than total weight.",
+        summary: "Lean mass is everything that isn't fat — muscle, bone, organs, water. It's the engine of your metabolism and the tissue protein maintains — which is why Hyalo's goal planner works out your goal weight from lean mass.",
         detail: `
           <p>Lean body mass is your total weight minus fat mass: skeletal muscle, bone, organs, connective tissue, and the water contained within them. When people speak of preserving or building "lean mass," they're usually referring specifically to skeletal muscle, the portion that is most trainable and most responsive to diet and exercise — but the broader category includes everything in you that isn't fat.</p>
           <p>Lean tissue is the engine of your metabolism. Muscle and organs are metabolically active, burning energy continuously even at rest, and they account for the large majority of your resting energy expenditure. More muscle means a modestly higher resting burn, but the more important effect is qualitative: a body with more muscle handles fuel better, storing carbohydrate as glycogen and improving insulin sensitivity, so that the food you eat is more readily used and less readily stored as fat.</p>
-          <p>It's also the tissue that dietary protein serves. Because muscle and organs are what use amino acids — while fat tissue largely does not — basing a protein target on lean mass rather than total bodyweight is the more accurate approach, feeding the part of you that actually needs feeding. This is the reasoning behind scaling protein to lean mass when a body-fat figure is known, as the protein-goal topic describes.</p>
+          <p>It's also the tissue that dietary protein serves, since muscle and organs are what use amino acids while fat tissue largely does not. Hyalo sets protein per pound of body weight for simplicity, and brings lean mass in through the goal planner: your current lean mass plus your muscle target gives a goal weight, and protein is set for that body rather than for fat you plan to lose. The protein-goal topic covers the rates.</p>
           <p>Protecting lean mass is the quiet, central goal of well-executed fat loss. If you lose weight carelessly — through crash dieting with inadequate protein and no resistance training — a substantial fraction of what you shed can be muscle rather than fat, leaving you lighter but weaker, with a slower metabolism and a softer appearance. Lose weight with enough protein and a real training stimulus, and you keep the lean mass while the fat departs. That difference is exactly what separates merely looking "smaller" from looking and being "leaner" and stronger.</p>
           <p>Lean mass also tends to decline with age unless actively defended. From roughly midlife onward, adults gradually lose muscle — a process called sarcopenia — at a pace that accelerates if nothing counteracts it, eroding strength, mobility, metabolic health, and independence. The decline is not inevitable in the way it's often assumed to be: resistance training and adequate protein meaningfully slow it, and can build muscle even late in life. This is a major reason both matter more, not less, as the years pass, and why protein targets include a higher floor for older adults.</p>
           <p>Building lean mass is genuinely slow, bounded by biology — a reality the muscle-gain-rate topic covers — but maintaining it is very achievable, and the payoff is broad. Beyond strength and appearance, more muscle supports better blood-sugar control, denser bones (since loading the skeleton stimulates bone maintenance), greater resilience to injury and illness, and a higher quality of life over the long run. Lean mass is, in a real sense, the tissue of health, not just of aesthetics.</p>
@@ -4311,12 +4333,12 @@ const LEARN_CATEGORIES = [
       {
         id: "how-goals",
         title: "How Hyalo sets your goals",
-        summary: "Both goals start from your profile. Water scales from bodyweight; protein scales from lean mass and your goal. Workouts add a daily bump, and you can always override either number manually.",
+        summary: "Both goals start from your profile. Water scales from body weight; protein is body weight times a per-pound rate for your goal. Workouts add water, and you can always override either number manually.",
         detail: `
           <p>Everything begins with your profile — weight, body composition, activity level, goal, climate, and a few other details. From those inputs, Hyalo derives two personalized daily targets rather than handing you generic, one-size-fits-all numbers. The aim is a starting point that already reflects your body and intentions, which you can then refine as you learn what works for you.</p>
           <p>The water target is built from bodyweight. It starts at a baseline of 0.4 ounces per pound, then adds for activity and for hot or humid climates — both of those additions scaled to your size, since a larger body sweats more for the same conditions — plus fixed amounts for pregnancy or breastfeeding, which reflect the demands of those stages rather than body size. The dedicated water-goal topic walks through the full reasoning and the all-important caveat that urine color, not the number, is the real signal.</p>
-          <p>The protein target is built from lean mass and your goal, landing within the research-backed range of roughly 1.6–2.2 grams per kilogram for active people, with adjustments for activity level, a higher floor for older adults, and a sensible cap at the top. Basing it on lean mass rather than total weight feeds the tissue that actually uses protein, making the figure both more accurate and more achievable. The protein-goal and how-much-is-too-much topics cover the details and the limits.</p>
-          <p>Workouts then add a same-day bump to both targets, scaled to how hard and how long you trained, with a one-time protein bonus on days you do resistance work — reflecting the extra fluid lost to sweat and the elevated muscle repair that follow a session. These are additions applied only to the day you log the workout, so an easy day stays at baseline and a hard day reflects the real extra demand, keeping each day's goal honest to what you actually did.</p>
+          <p>The protein target is your weight in pounds times a rate set by your goal — 0.70 to 1.0 g/lb, inside the research-backed range for active people and capped where the benefit plateaus. If you plan around a goal body composition, your projected goal weight is used instead of today's. The protein-goal and how-much-is-too-much topics cover the details and the limits.</p>
+          <p>Workouts then add water to that day's goal — 16, 24 or 32 ounces per hour for light, moderate or hard sessions, in line with typical sweat rates. They don't add protein: the daily rate already assumes you train, and the protein used during a session is small. The bump applies only to the day you log the workout, so an easy day stays at baseline and a hard day reflects the real extra fluid you lost.</p>
           <p>A deliberate design choice is that biology-bound quantities aren't treated as preferences you set. Muscle is built at a rate the body dictates, not one you can choose, so Hyalo doesn't ask you to specify a muscle-gain timeframe — the muscle-gain-rate topic explains why pace isn't a dial you can turn. Likewise, the protein and water calculations encode established physiology rather than letting arbitrary inputs drive unrealistic numbers; the goal is accuracy, not flattery.</p>
           <p>None of it is locked. You can override either goal with a figure of your own, and a planner can set protein around a specific goal body-fat target if you want your intake oriented toward where you're headed rather than where you are. When you change a planner-based goal, the related numbers update together so your targets never silently disagree. And past days keep whatever goal applied at the time, so changing things going forward never rewrites your history — the calculations are a thoughtful foundation, but the final say, and the record of what you actually did, remain yours.</p>
         `,
@@ -4387,8 +4409,9 @@ const BOOSTERS = [
 
 /* ============ State ============ */
 // Bump when the protein math changes in a way that should re-derive existing
-// saved plans. v2 = lean-mass × g/kg-FFM model (replacing the per-pound model).
-const PROTEIN_MODEL_VERSION = 2;
+// saved plans. v2 = lean-mass × g/kg-FFM model. v3 = g per lb of body weight
+// (2026-10 audit: v2 stacked activity and workout adders past the evidence range).
+const PROTEIN_MODEL_VERSION = 3;
 const DEFAULT_STATE = () => ({
   hasOnboarded: false,
   disclaimerAck: false,   // one-time health-disclaimer acknowledgment
@@ -4430,7 +4453,7 @@ const DEFAULT_STATE = () => ({
   // so each drink adds water. Deliberately never touches the protein goal:
   // there's no evidence extra protein offsets alcohol, so a bump there would be
   // a made-up number.
-  alcohol: { enabled: false, dailyLimit: 2, weeklyLimit: 7, waterPerDrink: 8 },
+  alcohol: { enabled: false, dailyLimit: 2, weeklyLimit: 7, waterPerDrink: 5, v: 2 },
 });
 
 let state = DEFAULT_STATE();
@@ -4448,7 +4471,17 @@ function normalizeState(data) {
     goalsOverride: { ...DEFAULT_STATE().goalsOverride, ...(data.goalsOverride || {}) },
     bodyGoals: { ...DEFAULT_STATE().bodyGoals, ...(data.bodyGoals || {}) },
     boosters: { ...DEFAULT_STATE().boosters, ...(data.boosters || {}) },
-    alcohol: { ...DEFAULT_STATE().alcohol, ...(data.alcohol || {}) },
+    alcohol: (() => {
+      const al = { ...DEFAULT_STATE().alcohol, ...(data.alcohol || {}) };
+      // v2: the default moved from 8 to 5 oz per drink (≈ the measured diuretic
+      // cost of a 14 g drink). Move only an untouched old default; a value you
+      // chose yourself stays. Checks the raw saved object so the merge can't mask it.
+      if (data.alcohol && !data.alcohol.v) {
+        if (data.alcohol.waterPerDrink === 8 || data.alcohol.waterPerDrink == null) al.waterPerDrink = 5;
+        al.v = 2;
+      }
+      return al;
+    })(),
     favorites: {
       water: data.favorites?.water || DEFAULT_STATE().favorites.water,
       protein: data.favorites?.protein || [],
@@ -4464,7 +4497,7 @@ function normalizeState(data) {
     s.bodyGoals.bodyFatPct = s.goalsOverride.protein_meta.goalBFPct;
   }
   // One-time migration: re-derive any planner-based protein plan under the
-  // current lean-mass model, so existing plans match what the editor now
+  // current protein model, so existing plans match what the editor now
   // produces — without the user having to reopen and re-save. Checks the *raw*
   // incoming version (not the merged default, which would mask it). Manual
   // overrides and plans that can no longer be re-derived (body comp unset) are
@@ -4510,14 +4543,14 @@ function normalizeState(data) {
       // v3: beef and seafood expansions
       { id: "beef-tend-4oz", name: "Beef tenderloin", serving: "4 oz cooked", g: 30 },
       { id: "beef-tend-6oz", name: "Beef tenderloin", serving: "6 oz cooked", g: 45 },
-      { id: "beef-rib-8oz", name: "Beef ribeye", serving: "8 oz cooked", g: 50 },
-      { id: "beef-rib-10oz", name: "Beef ribeye", serving: "10 oz cooked", g: 62 },
+      { id: "beef-rib-8oz", name: "Beef ribeye", serving: "8 oz cooked", g: 55 },
+      { id: "beef-rib-10oz", name: "Beef ribeye", serving: "10 oz cooked", g: 69 },
       { id: "salmon-fillet", name: "Salmon", serving: "1 typical fillet, ~5 oz cooked", g: 35 },
       { id: "halibut-4oz", name: "Halibut", serving: "4 oz cooked", g: 24 },
       { id: "halibut-6oz", name: "Halibut", serving: "6 oz cooked", g: 36 },
-      { id: "tuna-steak-4oz", name: "Tuna steak", serving: "4 oz cooked fillet", g: 30 },
-      { id: "tuna-steak-6oz", name: "Tuna steak", serving: "6 oz cooked fillet", g: 45 },
-      { id: "lobster-tail", name: "Lobster tail", serving: "1 typical, ~5 oz cooked meat", g: 40 },
+      { id: "tuna-steak-4oz", name: "Tuna steak", serving: "4 oz cooked fillet", g: 33 },
+      { id: "tuna-steak-6oz", name: "Tuna steak", serving: "6 oz cooked fillet", g: 50 },
+      { id: "lobster-tail", name: "Lobster tail", serving: "1 typical, ~5 oz cooked meat", g: 27 },
       { id: "shrimp-sm", name: "Shrimp, small", serving: "1 shrimp", g: 1 },
       { id: "scallop-sea", name: "Sea scallop", serving: "1 large scallop", g: 5 },
       { id: "scallop-bay", name: "Bay scallop", serving: "1 small scallop", g: 1 },
@@ -4528,6 +4561,17 @@ function normalizeState(data) {
       { id: "king-crab-1", name: "King crab", serving: "1 crab (no body)", g: 180 },
     ];
     for (const it of adds) if (!byId.has(it.id)) s.library.push(it);
+    // v9: apply the audit corrections to seeded items you haven't edited, and
+    // to quick-log favorites that still carry an old value. Past log entries
+    // keep the grams they were logged with.
+    for (const c of LIBRARY_CORRECTIONS) {
+      const it = s.library.find(i => i.id === c.id);
+      if (it && it.g === c.from) {
+        it.g = c.to;
+        if (c.id === "greek-yog-1c" && it.serving === "1 cup, plain") it.serving = "1 cup, plain nonfat";
+      }
+    }
+    for (const f of (s.favorites?.protein || [])) f.g = correctedProteinG(f.name, f.g);
     const sc = s.library.find(i => i.id === "string-cheese");
     if (sc && sc.name === "String cheese") sc.name = "Mozzarella string cheese";
     const bar = s.library.find(i => i.id === "protein-bar");
@@ -4575,8 +4619,8 @@ function normalizeState(data) {
     const v5adds = [
       { id: "pork-chop-4oz", name: "Pork chop", serving: "4 oz cooked", g: 28 },
       // v8: ground venison
-      { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 26 },
-      { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 24 },
+      { id: "venison-ground-4oz", name: "Ground venison", serving: "4 oz cooked", g: 30 },
+      { id: "pork-ground-4oz", name: "Ground pork", serving: "4 oz cooked", g: 29 },
     ];
     const v5ById = new Set(s.library.map(i => i.id));
     for (const it of v5adds) if (!v5ById.has(it.id)) s.library.push(it);
@@ -4633,7 +4677,7 @@ function computeWaterGoal(p) {
   const activity150 = { sedentary: 0, light: 4, moderate: 8, high: 12, athlete: 16 }[p.activity];
   oz += activity150 * scale;
   if (p.climate === "hot") oz += 16 * scale;
-  if (p.pregnancy === "pregnant") oz += 24;
+  if (p.pregnancy === "pregnant") oz += 10;      // IOM AI: ~0.3 L/day above non-pregnant
   if (p.pregnancy === "breastfeeding") oz += 32;
   return Math.round(oz);
 }
@@ -4643,7 +4687,7 @@ function waterBreakdown(p) {
   const activity150 = { sedentary: 0, light: 4, moderate: 8, high: 12, athlete: 16 }[p.activity];
   const activityBump = Math.round(activity150 * scale);
   const climateBump = p.climate === "hot" ? Math.round(16 * scale) : 0;
-  const pregBump = p.pregnancy === "pregnant" ? 24 : (p.pregnancy === "breastfeeding" ? 32 : 0);
+  const pregBump = p.pregnancy === "pregnant" ? 10 : (p.pregnancy === "breastfeeding" ? 32 : 0);
   const parts = [`Baseline ${baseline}oz (weight × 0.4)`];
   if (activityBump) parts.push(`Activity +${activityBump}oz (${ACTIVITY_LABELS[p.activity].toLowerCase()})`);
   if (climateBump) parts.push(`Climate +${climateBump}oz (hot/humid)`);
@@ -4651,7 +4695,7 @@ function waterBreakdown(p) {
   return parts.join(" · ");
 }
 /* ============ Body composition (optional protein refinement) ============
-   Protein scales to lean mass; total bodyweight overshoots for higher-body-fat
+   Body-fat bands feed the goal planner (goal weight from lean mass); total bodyweight overshoots for higher-body-fat
    bodies. The user optionally places themselves in a band (or enters an exact
    %); we convert to a basis-weight factor relative to an "average" reference,
    so "average"/unset is a no-op and existing numbers never change. */
@@ -4671,21 +4715,6 @@ function bodyFatRangeLabels(sex) {
     average: `${b.loMax + 1}–${b.hiMin - 1}%`,
     higher: `${b.hiMin}%+`,
   };
-}
-// Resolve the profile's body-fat fraction for the calc, or null for no adjustment.
-function resolveBodyFat(p) {
-  const b = bandsForSex(p.sex);
-  switch (p.bodyComp) {
-    case "lower":   return b.lo;
-    case "higher":  return b.hi;
-    case "average": return b.ref;            // equals ref → factor 1.0
-    case "exact": {
-      const pct = +p.bodyFatPct;
-      if (!pct || pct < 3 || pct > 60) return null;
-      return pct / 100;
-    }
-    default: return null;                    // "unset" or missing → no adjustment
-  }
 }
 const BODYCOMP_LABELS = {
   unset: "Not set", lower: "Lower body fat", average: "Average",
@@ -4732,33 +4761,18 @@ function waterBreakdownRows(p) {
   const aBump = { sedentary: 0, light: 4, moderate: 8, high: 12, athlete: 16 }[p.activity];
   if (aBump > 0) rows.push({ label: `${ACTIVITY_LABELS[p.activity]} activity`, value: fmtOz(aBump, true) });
   if (p.climate === "hot") rows.push({ label: "Hot climate", value: fmtOz(16, true) });
-  if (p.pregnancy === "pregnant") rows.push({ label: "Pregnancy", value: fmtOz(24, true) });
+  if (p.pregnancy === "pregnant") rows.push({ label: "Pregnancy", value: fmtOz(10, true) });
   else if (p.pregnancy === "breastfeeding") rows.push({ label: "Breastfeeding", value: fmtOz(32, true) });
   return rows;
 }
 function proteinBreakdownRows(p) {
-  const rows = [];
-  const bf = resolveBodyFat(p);
-  const usedBF = (bf == null) ? bandsForSex(p.sex).ref : bf;
-  const leanLb = p.weight_lb * (1 - usedBF);
-  const leanKg = leanLb / LB_PER_KG;
-  const rate = proteinRateFFM(p);
-  const rawRate = (PROTEIN_FFM_RATE[p.goal] ?? 1.8) + (PROTEIN_FFM_ACT[p.activity] ?? 0);
-  const capped = rawRate > PROTEIN_FFM_CEILING;
-  const floored = p.age >= 65 && rawRate < PROTEIN_FFM_AGE_FLOOR;
-  const goalText = GOAL_LABELS[p.goal].toLowerCase();
-  const actText = p.activity !== "sedentary" ? `, ${ACTIVITY_LABELS[p.activity].toLowerCase()} activity` : "";
-  const bfNote = (bf == null) ? " (est.)" : (p.bodyComp === "exact" && p.bodyFatPct ? ` (${p.bodyFatPct}% BF)` : "");
-
-  rows.push({ label: "Your weight", value: `${p.weight_lb}<span class="u">lb</span>` });
-  rows.push({ label: `Lean mass${bfNote}`, value: `${Math.round(leanLb)}<span class="u">lb</span>` });
-  rows.push({
-    label: `× ${rate.toFixed(1)} g/kg lean (${goalText}${actText}${capped ? ", capped" : ""}${floored ? ", age floor" : ""})`,
-    value: `= ${fmtG(Math.round(leanKg * rate))}`,
-  });
-  if (p.pregnancy === "pregnant") rows.push({ label: "+ pregnancy", value: fmtG(25, true) });
-  else if (p.pregnancy === "breastfeeding") rows.push({ label: "+ breastfeeding", value: fmtG(25, true) });
-
+  const rate = proteinRateLb(p);
+  const rows = [
+    { label: "Your weight", value: `${p.weight_lb}<span class="u">lb</span>` },
+    { label: `× ${rate.toFixed(2)} g/lb (${GOAL_LABELS[p.goal].toLowerCase()})`, value: `= ${fmtG(Math.round(p.weight_lb * rate))}` },
+  ];
+  if (p.pregnancy === "pregnant") rows.push({ label: "+ pregnancy", value: fmtG(PROTEIN_LIFESTAGE_G, true) });
+  else if (p.pregnancy === "breastfeeding") rows.push({ label: "+ breastfeeding", value: fmtG(PROTEIN_LIFESTAGE_G, true) });
   return rows;
 }
 function rowsToHtml(rows) {
@@ -4767,8 +4781,8 @@ function rowsToHtml(rows) {
 
 /* ============ Goal-based protein planner ============
    Projects your future weight from a target body composition (goal BF% + muscle
-   gain tier), then runs that projected goal composition through the same
-   lean-mass × per-kg-FFM model the base goal uses. Requires bodyComp to be set
+   gain tier), then feeds that goal weight through the same g-per-lb model the
+   base goal uses. Requires bodyComp to be set
    (any value other than "unset"). */
 const MUSCLE_RANGES = {
   F: { maintain: [0, 0], toned: [3, 5], athletic: [6, 10], built: [10, 15] },
@@ -4919,8 +4933,7 @@ function inchesToFtIn(total) {
   return { ft, in: inch };
 }
 // Project the protein goal from a target body composition: current lean mass +
-// tier muscle gain → goal weight at the goal BF%, then through the same
-// lean-mass × per-kg-FFM model the base goal uses.
+// tier muscle gain → goal weight at the goal BF%, then × the g-per-lb rate.
 function projectedProteinGoal(p, goalBFPct, tier) {
   const cbf = currentBodyFat(p);
   if (cbf == null) return null;
@@ -4931,11 +4944,8 @@ function projectedProteinGoal(p, goalBFPct, tier) {
   const goalLean = leanMass + muscleGain;
   const safeBF = Math.min(Math.max(goalBFPct, 3), 60);
   const goalWeight = goalLean / (1 - safeBF / 100);
-  // Same model as the base goal: your projected goal composition through
-  // proteinFromComposition (lean mass × the per-kg-FFM rate). Because
-  // goalWeight × (1 − goalBF) = goalLean, this is goalLean scaled exactly the way
-  // the base scales your current lean — so plan = base × (goal lean ÷ current lean).
-  const protein = proteinFromComposition(goalWeight, safeBF / 100, p);
+  // Same model as the base goal, fed your projected goal weight.
+  const protein = proteinForWeight(goalWeight, p);
   return {
     leanMass: Math.round(leanMass),
     muscleGain: Math.round(muscleGain),
@@ -5026,83 +5036,66 @@ function bodyMeasurementsSummary() {
   return `${entries.length} ${entries.length === 1 ? "entry" : "entries"} · last ${dateLabel}${stats}`;
 }
 
-// Evidence-based protein rate in grams per kg of fat-free (lean) mass.
-// Anchored to the literature: ~1.6–2.2 g/kg bodyweight maximizes hypertrophy in
-// energy balance, while a deficit needs more — 2.3–3.1 g/kg of lean mass — to
-// preserve muscle, with ~3.1 g/kg FFM the point beyond which more doesn't help.
-// Rates are sex-neutral: protein per kg of lean tissue doesn't depend on sex.
-const PROTEIN_FFM_RATE = { general: 1.6, maintain: 1.8, build: 2.2, lose: 2.6, recomp: 2.8 };
-const PROTEIN_FFM_ACT  = { sedentary: 0, light: 0.1, moderate: 0.2, high: 0.3, athlete: 0.4 };
-const PROTEIN_FFM_CEILING = 3.1;     // g/kg FFM — evidence-supported upper limit
-const PROTEIN_FFM_AGE_FLOOR = 1.9;   // g/kg FFM — older adults need more
-const LB_PER_KG = 2.2046226;
-function proteinRateFFM(p) {
-  let rate = (PROTEIN_FFM_RATE[p.goal] ?? 1.8) + (PROTEIN_FFM_ACT[p.activity] ?? 0);
-  if (p.age >= 65 && rate < PROTEIN_FFM_AGE_FLOOR) rate = PROTEIN_FFM_AGE_FLOOR;
-  if (rate > PROTEIN_FFM_CEILING) rate = PROTEIN_FFM_CEILING;
-  return rate;
+/* ============ Protein model: grams per pound of body weight ============
+   Protein = body weight (lb) × a per-pound rate set by your goal. The base goal
+   uses your current weight; a goal plan uses your projected goal weight, which
+   is where body composition feeds in.
+   Evidence, converted to per-pound: muscle-building benefit plateaus around
+   1.6 g/kg (0.73 g/lb), with the upper confidence bound near 2.2 g/kg
+   (1.0 g/lb) — Morton et al. 2018. A calorie deficit justifies the top of that
+   range. Rates stay inside it, so 1.0 g/lb is also the ceiling.
+   Training is already assumed by these rates, so neither lifestyle activity nor
+   individual workouts add protein — counting them again was double-counting. */
+const PROTEIN_RATE_LB = { general: 0.70, maintain: 0.80, build: 0.90, recomp: 0.95, lose: 1.00 };
+const PROTEIN_RATE_CAP = 1.00;       // g/lb — top of the evidence range
+const PROTEIN_LIFESTAGE_G = 25;      // pregnancy / breastfeeding increment (RDA)
+function proteinRateLb(p) {
+  return Math.min(PROTEIN_RATE_LB[p.goal] ?? 0.80, PROTEIN_RATE_CAP);
 }
-// One model for protein from a body composition (weight + body-fat fraction):
-// lean mass × an evidence-based per-kg-of-lean rate. BOTH the current-state base
-// goal and the projected goal plan route through this, so they are always the
-// same calculation — differing only by their inputs (current weight/BF vs goal
-// weight/BF). bf is a fraction (0–1), or null when composition is unknown, in
-// which case lean mass is estimated from the sex-average body fat.
-function proteinFromComposition(weight, bf, p) {
-  const usedBF = (bf == null) ? bandsForSex(p.sex).ref : bf;
-  const leanKg = (weight * (1 - usedBF)) / LB_PER_KG;
-  let g = leanKg * proteinRateFFM(p);
-  if (p.pregnancy === "pregnant" || p.pregnancy === "breastfeeding") g += 25;
-  return Math.round(g);
+function proteinLifeStage(p) {
+  return (p.pregnancy === "pregnant" || p.pregnancy === "breastfeeding") ? PROTEIN_LIFESTAGE_G : 0;
+}
+// One model for both the base goal and a goal plan; only the weight differs.
+function proteinForWeight(weightLb, p) {
+  return Math.round(weightLb * proteinRateLb(p)) + proteinLifeStage(p);
 }
 function computeProteinGoal(p) {
-  // Base goal = your current composition through the shared model.
-  return proteinFromComposition(p.weight_lb, resolveBodyFat(p), p);
+  return proteinForWeight(p.weight_lb, p);
 }
+// One-line summary used during onboarding.
 function proteinBreakdown(p) {
-  const bf = resolveBodyFat(p);
-  const usedBF = (bf == null) ? bandsForSex(p.sex).ref : bf;
-  const leanLb = p.weight_lb * (1 - usedBF);
-  const leanKg = leanLb / LB_PER_KG;
-  const rate = proteinRateFFM(p);
-  const rawRate = (PROTEIN_FFM_RATE[p.goal] ?? 1.8) + (PROTEIN_FFM_ACT[p.activity] ?? 0);
-  const capped = rawRate > PROTEIN_FFM_CEILING;
-  const parts = [
-    `${Math.round(leanLb)} lb lean mass${bf == null ? " (estimated)" : ""}`,
-    `× ${rate.toFixed(1)} g/kg lean (${GOAL_LABELS[p.goal].toLowerCase()}${p.activity !== "sedentary" ? ` + ${ACTIVITY_LABELS[p.activity].toLowerCase()} activity` : ""}${capped ? ", capped at 3.1" : ""}) = ${Math.round(leanKg * rate)}g`,
-  ];
-  if (p.pregnancy === "pregnant" || p.pregnancy === "breastfeeding") parts.push(`+25g (${p.pregnancy})`);
+  const rate = proteinRateLb(p);
+  const parts = [`${p.weight_lb} lb × ${rate.toFixed(2)} g/lb (${GOAL_LABELS[p.goal].toLowerCase()}) = ${Math.round(p.weight_lb * rate)}g`];
+  if (proteinLifeStage(p)) parts.push(`+${PROTEIN_LIFESTAGE_G}g (${p.pregnancy})`);
   return parts.join(" · ");
 }
 
 function workoutBump(workout) {
-  // Bump for a SINGLE workout — water + protein from intensity × duration.
-  // The strength bonus is applied once-per-day in workoutsBump (since MPS
-  // signal elevates once, not linearly with extra strength sessions).
+  // Water for a single session, from sweat-rate norms (~0.5-1.0 L/h): light 16,
+  // moderate 24, hard 32 oz per hour. Protein deliberately isn't bumped: the
+  // daily g/lb rate already assumes you train, and protein burned during a
+  // session is small. `protein` stays in the shape (always 0) for callers.
   if (!workout) return { water: 0, protein: 0 };
-  const perHour = {
-    light:    { water: 16, protein: 0 },
-    moderate: { water: 24, protein: 10 },
-    hard:     { water: 32, protein: 20 },
-  }[workout.intensity];
+  const perHour = { light: 16, moderate: 24, hard: 32 }[workout.intensity];
   if (!perHour) return { water: 0, protein: 0 };
-  const hours = workout.duration / 60;
-  return {
-    water: Math.round(perHour.water * hours),
-    protein: Math.round(perHour.protein * hours),
-  };
+  return { water: Math.round(perHour * (workout.duration / 60)), protein: 0 };
 }
-
+function workoutsBump(workouts) {
+  // Day total: summed session water. No protein bump (see workoutBump).
+  if (!workouts || workouts.length === 0) return { water: 0, protein: 0 };
+  let water = 0;
+  for (const w of workouts) water += workoutBump(w).water;
+  return { water, protein: 0 };
+}
 /* ============ Alcohol ============
    Stored as a plain count per day (log[key].drinks). A standard drink is 14 g
-   ethanol, which costs roughly 4-5 oz of extra urine output; the +8 oz default
-   is the familiar "a glass of water per drink" rule, which over-corrects
-   slightly on purpose. Tunable in Settings. */
+   ethanol, which costs roughly 10 mL of urine per gram — about 5 oz — so the
+   default adds 5 oz per drink. Tunable in Settings. */
 function alcoholOn() { return !!state.alcohol?.enabled; }
 function drinksOn(key) { return state.log[key]?.drinks || 0; }
 function alcoholWaterBump(key) {
   if (!alcoholOn()) return 0;
-  return drinksOn(key) * (state.alcohol?.waterPerDrink ?? 8);
+  return drinksOn(key) * (state.alcohol?.waterPerDrink ?? 5);
 }
 function setDrinksOn(key, n) {
   const day = ensureDay(key);
@@ -5122,23 +5115,6 @@ function drinksThisWeek(key = todayKey()) {
   return n;
 }
 
-function workoutsBump(workouts) {
-  // Bump for the full day — sums per-session bumps and adds a single
-  // +5g protein bonus if ANY strength session was logged today.
-  if (!workouts || workouts.length === 0) return { water: 0, protein: 0 };
-  let water = 0, protein = 0;
-  let hasStrength = false;
-  for (const w of workouts) {
-    const b = workoutBump(w);
-    water += b.water;
-    protein += b.protein;
-    // "both" is a legacy type from before strength/cardio were split — counts as strength for bonus
-    if (w.type === "strength" || w.type === "both") hasStrength = true;
-  }
-  if (hasStrength) protein += 5;
-  return { water, protein };
-}
-
 function fmtDuration(min) {
   if (!min) return "0 min";
   if (min < 60) return `${min} min`;
@@ -5147,7 +5123,6 @@ function fmtDuration(min) {
   if (m === 0) return `${h} hr`;
   return `${h} hr ${m} min`;
 }
-
 function getBaseGoals() {
   const p = state.profile;
   return {
@@ -5630,7 +5605,7 @@ function computeAndShowResults() {
   $("#breakdown-water").textContent = waterBreakdown(onbDraft);
   if (overrideProtein) {
     const meta = onbDraft.plannerOverride.protein_meta;
-    $("#breakdown-protein").textContent = `Goal-based plan: ${overrideProtein} g — scaled from your goal lean mass (${meta.leanMass + meta.muscleGain} lb) at ${meta.goalBFPct}% body fat (${MUSCLE_TIERS.find(t => t.key === meta.tier)?.label.toLowerCase()} muscle goal).`;
+    $("#breakdown-protein").textContent = `Goal-based plan: ${overrideProtein} g — set for your goal weight (${meta.goalWeight} lb) at ${meta.goalBFPct}% body fat (${MUSCLE_TIERS.find(t => t.key === meta.tier)?.label.toLowerCase()} muscle goal).`;
   } else {
     $("#breakdown-protein").textContent = proteinBreakdown(onbDraft);
   }
@@ -5764,25 +5739,15 @@ function openGoalsExplainerModal() {
   const goals = getTodayGoals();
   const overW = state.goalsOverride.water_oz !== null;
   const overP = state.goalsOverride.protein_g !== null;
-  const hasBump = goals.bump.water > 0 || goals.bump.protein > 0;
+  const hasBump = goals.bump.water > 0;
   const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 
-  // Workout breakdown rows (each logged workout + strength bonus if any)
+  // Workout breakdown rows — water only; the protein rate already covers training.
   const todayWorkouts = state.log[todayKey()]?.workouts || [];
-  const workoutRows = [];
-  let hasStrength = false;
-  for (const w of todayWorkouts) {
+  const workoutRows = todayWorkouts.map(w => {
     const b = workoutBump(w);
-    const parts = [];
-    if (b.water > 0) parts.push(`+${b.water}<span class="u">oz</span>`);
-    if (b.protein > 0) parts.push(`+${b.protein}<span class="u">g</span>`);
-    workoutRows.push({
-      label: `${cap(w.intensity)}, ${w.duration} min`,
-      value: parts.join(" · ") || "—",
-    });
-    if (w.type === "strength" || w.type === "both") hasStrength = true;
-  }
-  if (hasStrength) workoutRows.push({ label: "Strength bonus", value: fmtG(5, true) });
+    return { label: `${cap(w.intensity)}, ${w.duration} min`, value: b.water > 0 ? fmtOz(b.water, true) : "—" };
+  });
 
   // Render the per-section content when an override is active. For protein
   // with saved planner meta we reproduce the planning rows; for water (no
@@ -5796,7 +5761,7 @@ function openGoalsExplainerModal() {
         if (meta.muscleGain > 0) r.push({ label: "Muscle gain target", value: `+${meta.muscleGain}<span class="u">lb</span>` });
         r.push(
           { label: `Goal weight at ${meta.goalBFPct}% BF`, value: `${meta.goalWeight}<span class="u">lb</span>` },
-          { label: "Planned protein", value: fmtG(meta.protein) },
+          { label: `× ${proteinRateLb(p).toFixed(2)} g/lb = planned protein`, value: fmtG(meta.protein) },
         );
         return rowsToHtml(r);
       }
@@ -5828,14 +5793,15 @@ function openGoalsExplainerModal() {
       <div class="ex-block">
         <div class="ex-title workout">Today's workouts</div>
         ${rowsToHtml(workoutRows)}
-        <div class="ex-subtotal"><span>Workout bump</span><span class="ex-val">+${goals.bump.water}<span class="u">oz</span> · +${goals.bump.protein}<span class="u">g</span></span></div>
+        <div class="ex-subtotal"><span>Workout water</span><span class="ex-val">+${goals.bump.water}<span class="u">oz</span></span></div>
+        <div class="ex-tip" style="margin-top:6px">Workouts raise water only — your protein rate already assumes you train.</div>
       </div>
     ` : ""}
 
     ${goals.alcWater ? `
       <div class="ex-block">
         <div class="ex-title alcohol">Today's alcohol</div>
-        ${rowsToHtml([[`${goals.drinks} drink${goals.drinks === 1 ? "" : "s"}`, `+${state.alcohol.waterPerDrink}oz each`]])}
+        ${rowsToHtml([{ label: `${goals.drinks} drink${goals.drinks === 1 ? "" : "s"}`, value: `+${state.alcohol.waterPerDrink}<span class="u">oz</span> each` }])}
         <div class="ex-subtotal"><span>Hydration offset</span><span class="ex-val">+${goals.alcWater}<span class="u">oz</span></span></div>
       </div>
     ` : ""}
@@ -5941,7 +5907,7 @@ function renderAlcoholStrip(key = todayKey(), extraClass = "") {
   const wLim = state.alcohol.weeklyLimit || 0;
   const overDay = dLim > 0 && n > dLim;
   const overWeek = wLim > 0 && week > wLim;
-  const perDrink = state.alcohol.waterPerDrink ?? 8;
+  const perDrink = state.alcohol.waterPerDrink ?? 5;
   const status = n === 0
     ? `<span class="alc-clear">Alcohol-free day</span>`
     : `<span class="alc-water">+${n * perDrink} oz water added</span>`;
@@ -6050,7 +6016,9 @@ function topProteinItems(limit) {
     const entries = state.log[dayKey].protein || [];
     for (const e of entries) {
       if (!e.name) continue;
-      const unitG = e.unit_g != null ? e.unit_g : e.g;   // multiplied logs count toward the base serving
+      // Multiplied logs count toward the base serving; old logs of a corrected
+      // library item map to its corrected value so the button logs the right grams.
+      const unitG = correctedProteinG(e.name, e.unit_g != null ? e.unit_g : e.g);
       const key = e.name + "|" + unitG;
       if (!counts[key]) counts[key] = { name: e.name, g: unitG, count: 0, lastTs: "" };
       counts[key].count++;
@@ -6103,7 +6071,7 @@ function renderWorkoutCard(goals) {
   } else if (ws.length === 1) {
     const w = ws[0];
     title = `${capitalize(w.type)} · ${fmtDuration(w.duration)} · ${capitalize(w.intensity)}`;
-    sub = `+${goals.bump.water}oz water · +${goals.bump.protein}g protein`;
+    sub = `+${goals.bump.water}oz water added`;
   } else {
     // Multiple — describe by type counts
     const strengths = ws.filter(w => w.type === "strength" || w.type === "both").length;
@@ -6113,7 +6081,7 @@ function renderWorkoutCard(goals) {
     if (strengths) parts.push(`${strengths} strength`);
     if (cardios) parts.push(`${cardios} cardio`);
     title = `${parts.join(" + ")} · ${fmtDuration(totalMin)} total`;
-    sub = `+${goals.bump.water}oz water · +${goals.bump.protein}g protein`;
+    sub = `+${goals.bump.water}oz water added`;
   }
   return `
   <div class="section">
@@ -6660,7 +6628,7 @@ function renderWorkoutListInModal(dayKey = todayKey(), returnTo = null) {
     <div class="modal-title">${escapeHtml(title)}</div>
     <div class="modal-sub">${ws.length === 0
       ? "Log strength and cardio as separate sessions."
-      : `${ws.length} session${ws.length === 1 ? "" : "s"} · +${bump.water}oz water, +${bump.protein}g protein`
+      : `${ws.length} session${ws.length === 1 ? "" : "s"} · +${bump.water}oz water`
     }</div>
     ${ws.length > 0 ? `
       <div class="workout-list">
@@ -6670,7 +6638,7 @@ function renderWorkoutListInModal(dayKey = todayKey(), returnTo = null) {
           <button class="workout-list-item" data-edit-idx="${i}">
             <div class="workout-list-info">
               <div class="workout-list-title">${capitalize(w.type)} · ${fmtDuration(w.duration)}</div>
-              <div class="workout-list-sub">${capitalize(w.intensity)} · +${wb.water}oz, +${wb.protein}g</div>
+              <div class="workout-list-sub">${capitalize(w.intensity)} · +${wb.water}oz water</div>
             </div>
             <div class="settings-row-chev">›</div>
           </button>`;
@@ -7767,7 +7735,7 @@ function wireSettingsHandlers() {
   };
   $("#alc-daily")?.addEventListener("click", numPrompt("Daily limit", "Drinks per day before Hyalo flags it. Set 0 for no daily limit.", "dailyLimit", 0, 20, "0 turns the daily flag off."));
   $("#alc-weekly")?.addEventListener("click", numPrompt("Weekly limit", "Drinks across any rolling 7 days. Set 0 for no weekly limit.", "weeklyLimit", 0, 60, "Health guidance is usually framed weekly rather than daily."));
-  $("#alc-water")?.addEventListener("click", numPrompt("Water per drink", "How much to add to your water goal for each drink.", "waterPerDrink", 0, 32, "A standard drink costs roughly 4–5 oz; 8 oz over-corrects on purpose."));
+  $("#alc-water")?.addEventListener("click", numPrompt("Water per drink", "How much to add to your water goal for each drink.", "waterPerDrink", 0, 32, "A standard drink (14 g alcohol) costs roughly 5 oz of extra urine. Raise it if you prefer the “glass of water per drink” rule."));
   $$("[data-booster-toggle]").forEach(sw => sw.addEventListener("click", () => {
     const id = sw.dataset.boosterToggle;
     state.boosters = state.boosters || {};
@@ -8505,7 +8473,7 @@ function renderDayModalContent() {
   const totalProtein = day.protein.reduce((s, e) => s + e.g, 0);
   const goals = goalsForDay(dayKey);
   const bump = workoutsBump(day.workouts || []);
-  const hasWorkoutBump = (bump.water > 0 || bump.protein > 0);
+  const hasWorkoutBump = bump.water > 0;
 
   const canPrev = prevDayKey(dayKey) !== null;
   const canNext = nextDayKey(dayKey) !== null;
@@ -8526,7 +8494,7 @@ function renderDayModalContent() {
 
   const bumpNote = hasWorkoutBump
     ? `<div style="font-size:11.5px;color:var(--ink-muted);font-style:italic;margin:6px 0 2px;text-align:center">
-         Includes workout bump: +${bump.water}oz · +${bump.protein}g
+         Includes workout water: +${bump.water}oz
        </div>`
     : "";
 
@@ -8939,7 +8907,7 @@ function openBodyCompModal(returnTo) {
   openModal(`
     <button class="modal-back" type="button" id="top-back">‹ Back</button>
     <div class="modal-title">Body composition</div>
-    <div class="onb-sub" style="margin-bottom:14px;font-size:13px">Optional. Protein tracks lean mass, so this fine-tunes your protein goal — it won't change your water goal. Ranges shown are for ${SEX_LABELS[p.sex].toLowerCase()}.</div>
+    <div class="onb-sub" style="margin-bottom:14px;font-size:13px">Optional. Used by the goal planner to work out your goal weight — it won't change your water goal. Ranges shown are for ${SEX_LABELS[p.sex].toLowerCase()}.</div>
     <div id="bc-cards">
       ${cards.map(([v, title, desc]) => `
         <button class="card-option ${p.bodyComp === v ? "selected" : ""}" data-val="${v}">
@@ -9000,7 +8968,7 @@ function maybeShowBodyCompNotice() {
   openModal(`
     <div class="modal-title">New: fine-tune your protein goal</div>
     <div class="goals-update-body">
-      <p>You can now tell Hyalo about your body composition. Protein needs track lean mass, so this makes your protein goal more accurate — especially if you carry more or less body fat than average.</p>
+      <p>You can now tell Hyalo about your body composition. It lets the goal planner set protein for the body you're working toward — especially useful if you carry more body fat than you intend to keep.</p>
       <p>It's optional, takes a few seconds, and never changes your water goal. You can set it now or anytime in Settings.</p>
     </div>
     <div class="modal-actions">
@@ -9364,7 +9332,7 @@ function openBodyGoalsModal(returnTo) {
     <div class="chip-group" id="bg-tiers">${tierChips}</div>
     <div class="planner-tier-info" id="bg-tier-info"></div>
     <div class="planner-breakdown" id="bg-breakdown"></div>
-    <p class="planner-caveat" id="bg-caveat" style="display:none">Your protein goal is planned at the same per-kg-of-lean-mass rate as your base goal, applied to your projected goal lean mass. Muscle-gain ranges are estimates — people vary widely.</p>
+    <p class="planner-caveat" id="bg-caveat" style="display:none">Your protein goal is planned at the same g-per-lb rate as your base goal, applied to your projected goal weight. Muscle-gain ranges are estimates — people vary widely.</p>
   ` : `
     <p class="planner-hint">Set your current body fat % (in Body fat) to plan your protein around this goal. You can still set a goal body fat % as a chart target below.</p>
   `;
@@ -9415,7 +9383,7 @@ function openBodyGoalsModal(returnTo) {
     if (result.muscleGain > 0) projRows.push({ label: "Muscle gain target", value: `+${result.muscleGain}<span class="u">lb</span>` });
     projRows.push(
       { label: `Goal weight at ${goalBF}% BF`, value: `${result.goalWeight}<span class="u">lb</span>` },
-      { label: "Planned protein", value: fmtG(result.protein) },
+      { label: `× ${proteinRateLb(p).toFixed(2)} g/lb = planned protein`, value: fmtG(result.protein) },
     );
     breakdown.innerHTML = rowsToHtml(projRows);
     caveat.style.display = "block";
